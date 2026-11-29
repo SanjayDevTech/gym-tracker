@@ -13,6 +13,7 @@ import com.example.gymtracker.domain.AnalyticsWindow
 import com.example.gymtracker.domain.DateUtil
 import com.example.gymtracker.domain.ExerciseMuscleMap
 import com.example.gymtracker.domain.MuscleVolume
+import com.example.gymtracker.domain.OneRepMax
 import com.example.gymtracker.domain.SessionWindow
 import com.example.gymtracker.domain.SessionWindowSet
 import com.example.gymtracker.domain.VolumeTrend
@@ -70,6 +71,19 @@ data class MuscleFigures(
     val neglected: List<Muscle>,
 )
 
+/**
+ * One lift on Progress: its best estimated 1RM in the period (and the set that made it), working
+ * sets, and the change against its best in the weeks before the period (null with no earlier best).
+ */
+data class LiftFigure(
+    val exercise: ExerciseEntity,
+    val workingSets: Int,
+    val bestE1rmKg: Float,
+    val bestWeightKg: Float,
+    val bestReps: Int,
+    val changeKg: Float?,
+)
+
 data class ProgressState(
     val selection: PeriodSelection,
     val period: ClosedRange<Long>,
@@ -79,6 +93,8 @@ data class ProgressState(
     val consistency: Consistency,
     val volume: VolumeFigures,
     val muscles: MuscleFigures,
+    /** The period's most-trained weighted lifts, most working sets first (at most [TOP_LIFTS]). */
+    val lifts: List<LiftFigure>,
     internal val periodSessions: List<SessionWithSets>,
     internal val exercisesById: Map<Long, ExerciseEntity>,
 )
@@ -207,6 +223,9 @@ class ProgressViewModel(
             neglected = Muscle.entries.filter { it !in sets },
         )
 
+        val exById = exercises.associateBy { it.id }
+        val lifts = liftsFor(sessions, period, exById)
+
         return ProgressState(
             selection = sel,
             period = period,
@@ -215,8 +234,9 @@ class ProgressViewModel(
             consistency = consistency,
             volume = volume,
             muscles = muscles,
+            lifts = lifts,
             periodSessions = inPeriod,
-            exercisesById = exercises.associateBy { it.id },
+            exercisesById = exById,
         )
     }
 
@@ -248,14 +268,53 @@ class ProgressViewModel(
         )
     }
 
-    private companion object {
+    companion object {
+        /** Lifts listed on Progress. */
+        const val TOP_LIFTS = 5
+
+        /**
+         * Weighted, completed working sets per exercise: the period's best e1RM against the best in
+         * the loaded weeks before it. [sessions] spans the period plus the reference weeks.
+         */
+        internal fun liftsFor(
+            sessions: List<SessionWithSets>,
+            period: ClosedRange<Long>,
+            exercisesById: Map<Long, ExerciseEntity>,
+        ): List<LiftFigure> {
+            class Scored(val exerciseId: Long, val day: Long, val weight: Float, val reps: Int, val e1rm: Float)
+            val scored = sessions.flatMap { s ->
+                s.sets.mapNotNull { st ->
+                    val w = st.weightKg ?: return@mapNotNull null
+                    val r = st.repsDone ?: return@mapNotNull null
+                    if (!st.isCompleted || st.setType == SetType.Warmup || w <= 0f || r <= 0) return@mapNotNull null
+                    Scored(st.exerciseId, s.session.dateEpochDay, w, r, OneRepMax.epley(w, r))
+                }
+            }
+            return scored.groupBy { it.exerciseId }.mapNotNull { (id, sets) ->
+                val ex = exercisesById[id] ?: return@mapNotNull null
+                val inPeriod = sets.filter { it.day in period }
+                val best = inPeriod.maxByOrNull { it.e1rm } ?: return@mapNotNull null
+                val before = sets.filter { it.day < period.start }.maxOfOrNull { it.e1rm }
+                LiftFigure(
+                    exercise = ex,
+                    workingSets = inPeriod.size,
+                    bestE1rmKg = best.e1rm,
+                    bestWeightKg = best.weight,
+                    bestReps = best.reps,
+                    changeKg = before?.let { best.e1rm - it },
+                )
+            }
+                .sortedWith(compareByDescending<LiftFigure> { it.workingSets }.thenByDescending { it.bestE1rmKg })
+                .take(TOP_LIFTS)
+        }
+
         /** The bar chart always shows at least this many weeks, so short ranges have context. */
         const val MIN_BARS = 8
 
-        fun firstBarDay(period: ClosedRange<Long>): Long =
+        private fun firstBarDay(period: ClosedRange<Long>): Long =
             minOf(period.start, period.endInclusive - (MIN_BARS - 1) * 7L)
 
-        fun SessionWithSets.toWindow() = SessionWindow(
+        private fun SessionWithSets.toWindow() = SessionWindow(
             dateEpochDay = session.dateEpochDay,
             sets = sets.map {
                 SessionWindowSet(

@@ -12,6 +12,7 @@ import com.example.gymtracker.data.db.SessionEntity
 import com.example.gymtracker.data.db.SessionWithSets
 import com.example.gymtracker.domain.ExerciseNameRule
 import androidx.room.withTransaction
+import com.example.gymtracker.data.plan.PlanOrder
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -105,6 +106,12 @@ class GymRepository(private val db: AppDatabase) {
     /** Every plan with its exercises in one read (no per-plan query) — for export. */
     suspend fun allPlansWithExercises(): List<PlanWithExercises> = planDao.allPlansWithExercises()
     suspend fun findPlan(id: Long): PlanEntity? = planDao.findPlan(id)
+
+    /** Put the plans in [orderedIds] order (Train's list, Up next's rotation) in one write. */
+    suspend fun reorderPlans(orderedIds: List<Long>) = db.withTransaction {
+        val plans = planDao.allPlans()
+        PlanOrder.keysFor(plans, orderedIds).forEach { (id, key) -> planDao.setPlanOrderKey(id, key) }
+    }
     suspend fun findPlanByName(name: String): PlanEntity? = planDao.findPlanByName(name)
     suspend fun insertPlan(plan: PlanEntity): Long = planDao.insertPlan(plan)
     suspend fun updatePlan(plan: PlanEntity) = planDao.updatePlan(plan)

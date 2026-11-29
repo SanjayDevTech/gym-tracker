@@ -45,13 +45,14 @@ fun Meter(
     height: Dp = 6.dp,
     target: Float? = null,
     animate: Boolean = true,
+    /** The unfilled part; defaults to `surfaceContainerHigh`, which only reads on a card. */
+    track: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     val value by animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f),
         animationSpec = tween(if (animate) ANIM_MS else 0, easing = FastOutSlowInEasing),
         label = "meter",
     )
-    val track = MaterialTheme.colorScheme.surfaceContainerHigh
     val tick = MaterialTheme.colorScheme.outline
     Canvas(modifier = modifier.fillMaxWidth().height(height.coerceAtLeast(5.dp))) {
         val r = size.height / 2f

@@ -7,7 +7,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.Text
@@ -36,10 +38,12 @@ import kotlin.math.roundToInt
  *  - [AnimatedCount]: an integer that counts to its new value.
  */
 
-/** `clickable` plus a springy press-down scale. */
+/** `clickable` plus a springy press-down scale; [onLongClick] adds a long-press. */
+@OptIn(ExperimentalFoundationApi::class)
 fun Modifier.pressable(
     enabled: Boolean = true,
     scaleTo: Float = 0.96f,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ): Modifier = composed {
     val source = remember { MutableInteractionSource() }
@@ -51,7 +55,19 @@ fun Modifier.pressable(
     )
     this
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
+        .then(
+            if (onLongClick == null) {
+                Modifier.clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
+            } else {
+                Modifier.combinedClickable(
+                    interactionSource = source,
+                    indication = null,
+                    enabled = enabled,
+                    onLongClick = onLongClick,
+                    onClick = onClick,
+                )
+            },
+        )
 }
 
 /**

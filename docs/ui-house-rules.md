@@ -1,12 +1,58 @@
-# Design system — calm canvas, rich colour
+# Design system — iron and ember
 
-Lift Up shares Foodprint's design system, so the two apps read as one family:
-a calm, light canvas with white cards, ink-black actions, and soft pastel
-gradients behind the numbers that matter. Dark mode keeps the same roles.
+Lift Up's structure comes from the design system it shares with Foodprint: a
+calm canvas with white cards and ink-black actions. Its colour is its own: a
+steel-to-ember gradient behind the numbers that matter, an ember accent, and a
+dark iron card for a running workout. Dark mode keeps the same roles.
 
-Home (`ui/screens/home/`) is the reference implementation. Match it.
+Train (`ui/screens/train/`) is the reference implementation. Match it.
 
-Light is the default; You → Appearance offers Light, Dark and Match system.
+Light is the default; Settings → Appearance offers Light, Dark and Match system.
+
+## 0. Lift Up's own intentions
+
+The look is shared with Foodprint; the **layout and behaviour are not**. Foodprint
+is opened every hour to add something, so it is a daily dashboard with an
+"add what?" chooser. Lift Up is opened about four times a week, at the gym door,
+to start the next workout — and in between sets, out of breath. Where a shared
+pattern fights that, the gym wins. Sections 1–9 apply only where they don't
+contradict this one.
+
+**Intentions**
+
+1. **Built for the middle of a set.** The logger is the product. Weight and reps
+   are the biggest thing on it; every mid-workout action (tick, rest, add set,
+   finish) sits in the bottom third, under the thumb.
+2. **Colour is earned.** At rest the logger is greyscale. Colour arrives when
+   work is done — a ticked set, a finished exercise, a record.
+3. **Records are the reward.** A PR is the one celebration: accent colour, a
+   distinct haptic, a beat on the summary. No confetti for streaks, no points.
+4. **Start beats plan.** Starting a workout is the most frequent action and
+   takes one tap. Making a plan happens once every few months and sits at the
+   foot of a list, never beside Start.
+5. **Lifter shorthand.** `80 × 6`, `4 × 6–8`, `e1RM`. Short, plain copy; no
+   "great job!".
+
+**Layout** (taken from the pre-revamp structure, in the new look)
+
+- **Tabs: Train · History · Progress.** Settings are rare, so they are a gear on
+  Train that opens a page — not a tab.
+- **Lightning button beside the bar**: tap starts a **Quick log** at once; while a workout is
+  running it resumes it instead. Long-press opens the plan chooser.
+- **Train** (the start screen), top to bottom: header `Train` + gear · live card
+  (only while running) · **Up next** — the plan after the one you last trained,
+  in list order, with a full-width Start · the week hero · plans, each with its
+  own Start · `New plan`, `Templates` and `Reorder` as text buttons at the
+  list's foot. The plan list's order is the rotation; Reorder plans (drag)
+  changes it.
+  Nothing else: no muscle map, heatmap, greeting or quote.
+- **History** (tab): the streak and the training-rhythm heatmap on top, then
+  sessions by training week.
+- **Progress** (tab): **Lifts first** — the period's most-trained exercises with
+  their best e1RM and change — then volume, muscles, calendar. `All exercises`
+  opens the library.
+- **Settings** (page, from the gear): profile card, training settings,
+  Plans & backup, Exercises, Plan templates, appearance and haptics.
 
 ## 1. Cards on a canvas
 
@@ -50,24 +96,30 @@ downloadable fonts (`ui/theme/Type.kt`), so they cost the APK nothing. No
 
 | Role | Slot | Use |
 |---|---|---|
-| Ink | `primary` | Buttons, the "+" button, selected toggles/chips/tabs |
+| Ink | `primary` | Buttons, the lightning button, selected toggles/chips/tabs |
 | Positive | `secondary` | Ticked sets, a met target, "done" ticks |
-| Accent | `tertiary` | Today in charts, records, changed values |
-| Effort | `error`, `Effort` | Failure sets, drops |
+| Accent (ember) | `tertiary` | Today in charts, records, changed values |
+| Effort (red) | `error`, `Effort` | Failure sets, drops — `Effort` is per theme |
 | Volume | `AppTheme.extras.heat` | The training-volume ramp: body map, calendar, rank bars |
 
-- **Hero gradient**: `Modifier.meshGradient()` + `dotTexture()` — the soft
-  pastel field behind a screen's one hero (Home's week, the profile card,
+- **Contrast**: every text colour clears **4.5:1** on what it sits on, in both
+  themes, including on the hero gradient (check against its darkest blob). Live
+  values were measured when the palette was set; re-measure when changing one.
+- **Hero gradient**: `Modifier.meshGradient()` + `dotTexture()` — the
+  steel-to-ember field behind a screen's one hero (Train's week, the profile card,
   onboarding art). It takes a `parallax` scroll offset. At most one per screen.
-- **Concept hues**: `Rich.*`, one per thing we measure — Volume, Records,
-  Duration, Sets, Sessions, Rest, Body, Muscles, Streak (the same colours as
-  Foodprint's nutrient hues). Each has a soft pastel `brush` and a deep `ink`.
-  Colour goes on the **details, not the background**; the live-workout card is
-  the one tile that gets its gradient. Keep it subtle — nothing saturated
-  behind text.
+- **Concept tiles**: `Rich.*` come in three families only — **ember** for what
+  you earn (Records, Streak), **green** for done and on target (Sessions),
+  **steel** for plain measures (Volume, Duration, Sets, Rest, Body, Muscles).
+  Each has a soft `brush` and a deep `ink`. Don't add a hue for a new concept;
+  pick the family that says what it means.
+- **Live-workout card**: `LiveCardBrush` inside `DarkIsland { }` — iron with an
+  ember glow, dark in both themes, so a running workout outranks everything
+  on Train. `DarkIsland` gives its content the dark scheme's text and inks.
 - **Dot texture**: `Modifier.dotTexture()` — only on gradient surfaces (the
   hero, the streak tile, onboarding art); it fades across the card.
-- **Pastels** (`Pastel.*`) are for small icon discs only.
+- **Icon discs** (`Pastel.*`, `PastelIcon`) are all steel with an ink icon: the
+  icon names the row, colour is saved for meaning.
 - Small controls on any background: `softFill()` — it picks grey on white and
   white on grey so chips, steppers and toggle tracks always contrast.
 
@@ -93,7 +145,6 @@ Use these; don't hand-roll a variant.
 | One-of-N, short labels | `ExclusiveButtonGroup` (sliding ink pill) |
 | One-of-N, long labels | `OptionList` / `OptionRow` (full-width rows, check, no radio circle) |
 | Muscles trained | `BodyMap` / `BodyDiagram` + `heatFill(levels, heatRamp())` |
-| Switch to Foodprint | `AppSwitcher` (Lift \| Food pill), `openFoodprint()` |
 | Sheet | `AppSheet` / `AppModalSheet` (+ `SheetTitleRow`) |
 | Icon disc | `PastelIcon`, `RoundIconButton` |
 | Nothing here yet | `EmptyState` |
@@ -103,10 +154,10 @@ on grey — never hard-code a control's fill.
 
 ## 6. Navigation
 
-- Three tabs — Home, Progress, You — in a floating **frosted-glass** pill bar
-  (Haze backdrop blur), with a round ink "+" beside it that starts a workout
-  from anywhere (or resumes the one running). The selected tab is an ink
-  capsule that grows to show its label.
+- Three tabs — Train, History, Progress — in a floating **frosted-glass** pill
+  bar (Haze backdrop blur), with a round ink lightning button beside it: tap starts a quick
+  log (or resumes the one running), long-press picks a plan. The selected tab
+  is an ink capsule that grows to show its label.
 - Tab screens pad their scrolling content by `bottomBarClearance()`.
 - Pushed pages use `AppTopBar(onBack = …)`: round back button, centred title.
   Tab screens use the large left-aligned headline.

@@ -1,7 +1,7 @@
 package com.example.gymtracker.ui.screens.analytics
 
-import com.example.gymtracker.ui.components.TileHead
-import com.example.gymtracker.ui.components.RichTile
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.example.gymtracker.ui.theme.Rich
 import com.example.gymtracker.ui.components.StatTile
@@ -13,9 +13,7 @@ import com.example.gymtracker.ui.theme.meshGradient
 import com.example.gymtracker.ui.theme.dotTexture
 import com.example.gymtracker.ui.theme.Radius
 import com.example.gymtracker.ui.components.atoms.staggerIn
-import com.example.gymtracker.ui.components.atoms.softFill
 import com.example.gymtracker.ui.components.atoms.cardColor
-import com.example.gymtracker.ui.components.atoms.Metric
 import com.example.gymtracker.ui.components.atoms.AppOutlinedButton
 import com.example.gymtracker.ui.components.atoms.AnimatedCount
 import androidx.compose.ui.unit.dp
@@ -27,16 +25,13 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.History
 import com.composables.icons.lucide.Lucide
-import com.example.gymtracker.ui.components.atoms.RoundIconButton
 import com.example.gymtracker.ui.navigation.bottomBarClearance
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,14 +43,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymtracker.data.Muscle
@@ -69,8 +61,6 @@ import com.example.gymtracker.ui.AppViewModelFactory
 import com.example.gymtracker.ui.LocalAppContainer
 import com.example.gymtracker.ui.components.BarChart
 import com.example.gymtracker.ui.components.BarDatum
-import com.example.gymtracker.ui.components.BodyDiagram
-import com.example.gymtracker.ui.components.BodyView
 import com.example.gymtracker.ui.components.MuscleRankRow
 import com.example.gymtracker.ui.components.PeriodPager
 import com.example.gymtracker.ui.components.TrainingCalendar
@@ -80,13 +70,9 @@ import com.example.gymtracker.ui.components.atoms.AppDivider
 import com.example.gymtracker.ui.components.atoms.AppSheet
 import com.example.gymtracker.ui.components.atoms.SheetTitleRow
 import com.example.gymtracker.ui.components.atoms.AppTextButton
-import com.example.gymtracker.ui.components.atoms.AppTopBar
-import com.example.gymtracker.ui.components.atoms.Eyebrow
 import com.example.gymtracker.ui.components.atoms.Section
 import com.example.gymtracker.ui.components.atoms.StatRow
-import com.example.gymtracker.ui.components.atoms.StatusCell
 import com.example.gymtracker.ui.components.ExclusiveButtonGroup
-import com.example.gymtracker.ui.components.atoms.heatColor
 import com.example.gymtracker.ui.components.atoms.heatRamp
 import com.example.gymtracker.ui.components.BodyMap
 import com.example.gymtracker.ui.format.EM_DASH
@@ -97,6 +83,12 @@ import com.example.gymtracker.ui.format.plural
 import com.example.gymtracker.ui.theme.AppText
 import com.example.gymtracker.ui.theme.Effort
 import com.example.gymtracker.ui.theme.Spacing
+import com.example.gymtracker.data.kgToDisplay
+import com.example.gymtracker.ui.components.atoms.pressable
+import com.example.gymtracker.ui.format.formatWeightNumber
+import com.example.gymtracker.ui.format.trimDecimal
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.width
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -110,11 +102,12 @@ private const val MAX_NEGLECTED = 5
 
 /**
  * Progress (was Analytics). The range selector and period pager are
- * pinned and drive every section. A bar screen: its Scaffold adds no bar height or nav inset (the
+ * pinned and drive every section. Lifts come first — "am I getting stronger?" is asked per lift
+ * (house rule 0) — then volume, muscles and consistency. A bar screen: its Scaffold adds no bar height or nav inset (the
  * NavHost consumed them) and there is no FAB.
  */
 @Composable
-fun ProgressScreen(onOpenExercises: () -> Unit, onOpenHistory: () -> Unit, modifier: Modifier = Modifier) {
+fun ProgressScreen(onOpenExercises: () -> Unit, onOpenExercise: (Long) -> Unit, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
     val vm: ProgressViewModel = viewModel(
         factory = AppViewModelFactory(
@@ -159,18 +152,18 @@ fun ProgressScreen(onOpenExercises: () -> Unit, onOpenHistory: () -> Unit, modif
                     .padding(top = Spacing.m, bottom = bottomBarClearance()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.section),
             ) {
-                ConsistencyHero(s, Modifier.staggerIn(0))
-                ProgressTiles(s, unit, Modifier.staggerIn(1))
-                CalendarSection(s, Modifier.staggerIn(1))
-                VolumeSection(s, unit, onMetric = vm::setMetric, modifier = Modifier.staggerIn(2))
+                LiftsSection(s, unit, onOpenExercise, onOpenExercises, Modifier.staggerIn(0))
+                VolumeSection(s, unit, onMetric = vm::setMetric, modifier = Modifier.staggerIn(1))
                 MusclesSection(
                     s,
-                    modifier = Modifier.staggerIn(3),
+                    modifier = Modifier.staggerIn(2),
                     selected = drilled,
                     // Tapping the selected muscle again clears it (and closes its sheet).
                     onMuscle = { drilled = if (drilled == it) null else it },
                 )
-                ShortcutTiles(onOpenHistory, onOpenExercises, Modifier.staggerIn(4))
+                ConsistencyHero(s, Modifier.staggerIn(3))
+                ProgressTiles(s, unit, Modifier.staggerIn(3))
+                CalendarSection(s, Modifier.staggerIn(4))
             }
         }
     }
@@ -550,22 +543,78 @@ private fun periodCaption(selection: PeriodSelection): String = if (selection.of
     AnalyticsWindow.Year -> "Last 12 months"
 }
 
-/** History and the exercise library as two icon tiles at the foot of the page. */
+/**
+ * The period's most-trained lifts: best e1RM (Epley), the set that made it, and the change
+ * against the best in the weeks before. A rise is the positive hue, a drop [Effort]; a lift with
+ * no earlier best says "new". Tap a lift for its detail; "All exercises" opens the library.
+ */
 @Composable
-private fun ShortcutTiles(onOpenHistory: () -> Unit, onOpenExercises: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.section),
+private fun LiftsSection(
+    s: ProgressState,
+    unit: WeightUnit,
+    onOpenExercise: (Long) -> Unit,
+    onOpenExercises: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Section(
+        title = "Lifts",
+        modifier = modifier,
+        trailing = { Text("Best e1RM", style = AppText.bodyS, color = scheme.onSurfaceVariant) },
     ) {
-        RichTile(Rich.Sessions, Modifier.weight(1f).fillMaxHeight(), onClick = onOpenHistory) {
-            TileHead(Lucide.History, "History")
-            Spacer(Modifier.height(Spacing.m))
-            Text("Every session, week by week", style = AppText.bodyS, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (s.lifts.isEmpty()) {
+            Text("No weighted sets in this period", style = AppText.body, color = scheme.onSurfaceVariant)
         }
-        RichTile(Rich.Body, Modifier.weight(1f).fillMaxHeight(), onClick = onOpenExercises) {
-            TileHead(Lucide.BookOpen, "Exercises")
-            Spacer(Modifier.height(Spacing.m))
-            Text("The library, records and charts", style = AppText.bodyS, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        s.lifts.forEachIndexed { i, lift ->
+            if (i > 0) AppDivider()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .pressable { onOpenExercise(lift.exercise.id) }
+                    .padding(vertical = Spacing.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(lift.exercise.name, style = AppText.titleM, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${lift.workingSets} ${plural(lift.workingSets, "set")} · best " +
+                            "${formatWeightNumber(lift.bestWeightKg, unit)} × ${lift.bestReps}",
+                        style = AppText.bodyS,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(Spacing.m))
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(halfStep(lift.bestE1rmKg, unit), style = AppText.numberM, color = scheme.onSurface)
+                        Text(" ${unit.label}", style = AppText.bodyS, color = scheme.onSurfaceVariant)
+                    }
+                    val change = lift.changeKg
+                    val step = change?.let { halfStep(abs(it), unit) }
+                    Text(
+                        when {
+                            change == null -> "new"
+                            step == "0" -> "same"
+                            change > 0 -> "+$step"
+                            else -> "−$step"
+                        },
+                        style = AppText.label,
+                        color = when {
+                            change == null || step == "0" -> scheme.onSurfaceVariant
+                            change > 0 -> scheme.secondary
+                            else -> Effort
+                        },
+                    )
+                }
+            }
         }
+        Spacer(Modifier.height(Spacing.xs))
+        AppTextButton("All exercises", onClick = onOpenExercises, icon = Lucide.BookOpen, color = scheme.onSurfaceVariant)
     }
 }
+
+/** A load in the display unit, rounded to the nearest half: `102.5`, `226`. */
+private fun halfStep(kg: Float, unit: WeightUnit): String =
+    trimDecimal((kg.kgToDisplay(unit) * 2f).roundToInt() / 2f)

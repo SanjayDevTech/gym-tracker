@@ -14,11 +14,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /**
- * The app theme — Foodprint's, so the two apps read as one family: light and dark, with
- * the choice made in You → Appearance.
+ * The app theme: light and dark, with the choice made in Settings → Appearance. The structure is
+ * the shared design system's; the palette is Lift Up's own "iron and ember" (see [Color.kt]).
  *
  * Material slots carry the roles stock components read; [AppTheme.extras]
  * carries what Material has no slot for — the card fill and the hero gradient.
@@ -35,7 +36,7 @@ private val LightColors = lightColorScheme(
     tertiary = LightAccent,
     onTertiary = LightCard,
     tertiaryContainer = LightAccentContainer,
-    onTertiaryContainer = Color(0xFF6B2410),
+    onTertiaryContainer = Color(0xFF7A2A06),
     error = LightError,
     onError = LightCard,
     errorContainer = LightErrorContainer,
@@ -78,7 +79,7 @@ private val DarkColors = darkColorScheme(
     tertiary = DarkAccent,
     onTertiary = Color(0xFF2A0E04),
     tertiaryContainer = DarkAccentContainer,
-    onTertiaryContainer = Color(0xFFFFD6C7),
+    onTertiaryContainer = Color(0xFFFFD3BE),
     error = DarkError,
     onError = Color(0xFF3A0A06),
     errorContainer = DarkErrorContainer,
@@ -134,18 +135,18 @@ private val LightExtras = AppExtras(
     card = LightCard,
     cardInSheet = LightCanvas,
     mesh = listOf(
-        Color(0xFFF7F3FF), // base
-        Color(0xFFDCD3FF), // lavender
-        Color(0xFFFFD3EA), // pink
-        Color(0xFFFFDCC4), // peach
-        Color(0xFFD3F2E5), // mint
+        Color(0xFFF4F5F7), // base
+        Color(0xFFD7DEEA), // steel
+        Color(0xFFE3E6EA), // iron
+        Color(0xFFFFD9BF), // ember
+        Color(0xFFFFE8CC), // amber
     ),
     heat = listOf(
         Color(0xFFE9E9EE), // untrained
-        Color(0xFFFFD9C7),
-        Color(0xFFFFB08F),
-        Color(0xFFF98552),
-        Color(0xFFE0502A),
+        Color(0xFFFBB896), // light enough to tell from untrained (1.4:1), not just tinted
+        Color(0xFFF78F5C),
+        Color(0xFFE0622C),
+        Color(0xFFC9460C),
     ),
     doneRow = Color(0xFFE8F7EE),
 )
@@ -155,11 +156,11 @@ private val DarkExtras = AppExtras(
     card = DarkCard,
     cardInSheet = Color(0xFF1F1F24),
     mesh = listOf(
-        Color(0xFF16141D),
-        Color(0xFF3A2D66),
-        Color(0xFF4A2142),
-        Color(0xFF4D2A1A),
-        Color(0xFF173A31),
+        Color(0xFF111317), // base
+        Color(0xFF22304A), // steel
+        Color(0xFF2A2E35), // iron
+        Color(0xFF5A2410), // ember
+        Color(0xFF3E2A10), // amber
     ),
     heat = listOf(
         Color(0xFF2A2A31),
@@ -186,6 +187,22 @@ object AppTheme {
     val extras: AppExtras
         @Composable @ReadOnlyComposable get() = LocalExtras.current
 }
+
+/**
+ * Renders [content] with the dark scheme whatever the app theme: for a surface that is dark in
+ * both themes (the live-workout card), so its text, buttons and inks are the dark reading.
+ */
+@Composable
+fun DarkIsland(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalExtras provides DarkExtras) {
+        MaterialTheme(colorScheme = DarkColors, typography = AppTypography, shapes = AppShapes, content = content)
+    }
+}
+
+/** The live-workout card: iron with an ember glow, dark in both themes (house rule 0). */
+val LiveCardBrush: Brush = Brush.linearGradient(
+    listOf(Color(0xFF1C2129), Color(0xFF262A33), Color(0xFF3A2618)),
+)
 
 @Composable
 fun GymTrackerTheme(

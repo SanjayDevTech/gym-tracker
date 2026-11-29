@@ -1,5 +1,7 @@
 package com.example.gymtracker.ui.navigation
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
@@ -24,13 +26,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -67,9 +67,10 @@ import com.example.gymtracker.ui.screens.plans.PlanListViewModel
 import com.example.gymtracker.ui.screens.plans.importplan.ImportPlanScreen
 import com.example.gymtracker.ui.screens.plans.templates.TemplateDetailScreen
 import com.example.gymtracker.ui.screens.plans.templates.TemplateListScreen
-import com.example.gymtracker.ui.screens.settings.YouScreen
-import com.example.gymtracker.ui.screens.home.HomeScreen
-import com.example.gymtracker.ui.screens.home.StartWorkoutSheet
+import com.example.gymtracker.ui.screens.settings.SettingsScreen
+import com.example.gymtracker.ui.screens.plans.ReorderPlansScreen
+import com.example.gymtracker.ui.screens.train.StartWorkoutSheet
+import com.example.gymtracker.ui.screens.train.TrainScreen
 import com.example.gymtracker.ui.screens.onboarding.OnboardingScreen
 import com.example.gymtracker.ui.screens.settings.SettingsViewModel
 import com.example.gymtracker.ui.screens.summary.SessionSummaryScreen
@@ -159,10 +160,10 @@ private fun AppNavHost(onboarded: Boolean) {
         )
     }
 
-    // ---- "Push A is still running · Resume", once per session, on Home --------------------------
+    // ---- "Push A is still running · Resume", once per session, on Train -------------------------
     var runningNotice by remember { mutableStateOf<RunningDraft?>(null) }
     var noticeShownFor by rememberSaveable { mutableLongStateOf(0L) }
-    val homeSnackbar = remember { SnackbarHostState() }
+    val trainSnackbar = remember { SnackbarHostState() }
     var showStart by rememberSaveable { mutableStateOf(false) }
 
     val backStackEntry by nav.currentBackStackEntryAsState()
@@ -184,7 +185,7 @@ private fun AppNavHost(onboarded: Boolean) {
     ) {
         NavHost(
             navController = nav,
-            startDestination = if (onboarded) HomeRoute else OnboardingRoute,
+            startDestination = if (onboarded) TrainRoute else OnboardingRoute,
             // The bar floats over the tab screens, which pad their own content by
             // [bottomBarClearance]; leaf pages hide it and own the bottom of the screen.
             modifier = Modifier.fillMaxSize().hazeSource(hazeState),
@@ -198,14 +199,14 @@ private fun AppNavHost(onboarded: Boolean) {
             composable<OnboardingRoute> {
                 OnboardingScreen(
                     onDone = {
-                        nav.navigate(HomeRoute) { popUpTo<OnboardingRoute> { inclusive = true } }
+                        nav.navigate(TrainRoute) { popUpTo<OnboardingRoute> { inclusive = true } }
                     },
                 )
             }
 
             // ---- Bar destinations -------------------------------------------------------------
 
-            composable<HomeRoute> {
+            composable<TrainRoute> {
                 val vm: PlanListViewModel = viewModel(
                     factory = AppViewModelFactory(
                         mapOf(PlanListViewModel::class.java to {
@@ -217,7 +218,7 @@ private fun AppNavHost(onboarded: Boolean) {
                     val notice = runningNotice ?: return@LaunchedEffect
                     runningNotice = null // restarts this effect; the snackbar runs in AppNav's scope
                     scope.launch {
-                        val result = homeSnackbar.showSnackbar(
+                        val result = trainSnackbar.showSnackbar(
                             message = "${notice.title} is still running",
                             actionLabel = "Resume",
                             duration = SnackbarDuration.Short,
@@ -227,30 +228,32 @@ private fun AppNavHost(onboarded: Boolean) {
                         }
                     }
                 }
-                HomeScreen(
+                TrainScreen(
                     viewModel = vm,
-                    snackbarHostState = homeSnackbar,
+                    snackbarHostState = trainSnackbar,
                     onOpenPlan = { nav.navigate(PlanEditorRoute(it)) },
                     onStartPlan = { startSession(it) },
-                    onQuickLog = { startSession(null) },
                     onResumeSession = { nav.navigate(SessionLoggerRoute(planId = it)) },
                     onOpenTemplates = { nav.navigate(TemplatesRoute) },
-                    onOpenProgress = { nav.toBarDestination(BarDestination.Progress) },
-                    onOpenHistory = { nav.navigate(HistoryRoute) },
-                    onOpenSession = { nav.navigate(SessionDetailRoute(it)) },
+                    onReorderPlans = { nav.navigate(ReorderPlansRoute) },
+                    onOpenSettings = { nav.navigate(SettingsRoute) },
                 )
+            }
+
+            composable<HistoryRoute> {
+                HistoryScreen(onOpenSession = { nav.navigate(SessionDetailRoute(it)) })
             }
 
             composable<ProgressRoute> {
                 ProgressScreen(
                     onOpenExercises = { nav.navigate(ExercisesRoute) },
-                    onOpenHistory = { nav.navigate(HistoryRoute) },
+                    onOpenExercise = { nav.navigate(ExerciseDetailRoute(it)) },
                 )
             }
 
             // ---- Leaf pages -----------------------------------------------------------------
 
-            composable<YouRoute> {
+            composable<SettingsRoute> {
                 val vm: SettingsViewModel = viewModel(
                     factory = AppViewModelFactory(
                         mapOf(SettingsViewModel::class.java to {
@@ -258,21 +261,12 @@ private fun AppNavHost(onboarded: Boolean) {
                         })
                     )
                 )
-                YouScreen(
+                SettingsScreen(
                     viewModel = vm,
+                    onBack = { nav.popBackStack() },
                     onOpenData = { nav.navigate(DataRoute) },
                     onOpenExercises = { nav.navigate(ExercisesRoute) },
                     onOpenTemplates = { nav.navigate(TemplatesRoute) },
-                    onOpenHistory = { nav.navigate(HistoryRoute) },
-                )
-            }
-
-            // ---- Leaf pages -----------------------------------------------------------------
-
-            composable<HistoryRoute> {
-                HistoryScreen(
-                    onBack = { nav.popBackStack() },
-                    onOpenSession = { nav.navigate(SessionDetailRoute(it)) },
                 )
             }
 
@@ -282,6 +276,10 @@ private fun AppNavHost(onboarded: Boolean) {
                     onImportPlan = { nav.navigate(ImportPlanRoute) },
                     onOpenTemplates = { nav.navigate(TemplatesRoute) },
                 )
+            }
+
+            composable<ReorderPlansRoute> {
+                ReorderPlansScreen(onBack = { nav.popBackStack() })
             }
 
             composable<TemplatesRoute> {
@@ -297,9 +295,9 @@ private fun AppNavHost(onboarded: Boolean) {
                     templateId = route.templateId,
                     onBack = { nav.popBackStack() },
                     onAdded = { count ->
-                        // Back to Home, where the new plans now sit at the end of the list.
-                        nav.toBarDestination(BarDestination.Home)
-                        scope.launch { homeSnackbar.showSnackbar("Added $count ${plural(count, "plan")}") }
+                        // Back to Train, where the new plans now sit at the end of the list.
+                        nav.toBarDestination(BarDestination.Train)
+                        scope.launch { trainSnackbar.showSnackbar("Added $count ${plural(count, "plan")}") }
                     },
                 )
             }
@@ -395,7 +393,7 @@ private fun AppNavHost(onboarded: Boolean) {
                     pickedExerciseIds = entry.pickedExercises(),
                     onPickedHandled = { entry.clearPickedExercises() },
                     onMinimise = {
-                        // The draft persists; Home says so once per session.
+                        // The draft persists; Train says so once per session.
                         draft?.let { RunningDraft.from(it) }?.let { running ->
                             if (running.startedAtMillis != noticeShownFor) {
                                 noticeShownFor = running.startedAtMillis
@@ -453,12 +451,15 @@ private fun AppNavHost(onboarded: Boolean) {
                 hazeState = hazeState,
                 current = currentTab,
                 onSelect = { nav.toBarDestination(it) },
+                running = draft != null,
                 onAdd = {
-                    // A running workout is one tap away; otherwise pick what to start.
+                    // The most-used action is one tap: resume what's running, else a quick log.
                     val running = draft
                     if (running != null) nav.navigate(SessionLoggerRoute(planId = running.planId))
-                    else showStart = true
+                    else startSession(null)
                 },
+                // Long-press: pick a plan (the guard still catches a running workout).
+                onAddLong = { showStart = true },
             )
         }
     }
@@ -466,19 +467,19 @@ private fun AppNavHost(onboarded: Boolean) {
 
 /**
  * Switch bar tabs. The three are peers, not a stack:
- * `popUpTo(HomeRoute)` with `saveState`/`restoreState` means Home → Progress → You → back lands
- * on Home, and each tab keeps its own stack and scroll position. `launchSingleTop`
+ * `popUpTo(TrainRoute)` with `saveState`/`restoreState` means Train → History → Progress → back
+ * lands on Train, and each tab keeps its own stack and scroll position. `launchSingleTop`
  * stops a second tap on the current tab stacking a duplicate.
  */
 private fun NavHostController.toBarDestination(dest: BarDestination) {
     val route: Any = when (dest) {
-        BarDestination.Home -> HomeRoute
+        BarDestination.Train -> TrainRoute
+        BarDestination.History -> HistoryRoute
         BarDestination.Progress -> ProgressRoute
-        BarDestination.You -> YouRoute
     }
     navigate(route) {
-        // HomeRoute, not the graph's start: after onboarding the start destination is gone.
-        popUpTo<HomeRoute> { saveState = true }
+        // TrainRoute, not the graph's start: after onboarding the start destination is gone.
+        popUpTo<TrainRoute> { saveState = true }
         launchSingleTop = true
         restoreState = true
     }

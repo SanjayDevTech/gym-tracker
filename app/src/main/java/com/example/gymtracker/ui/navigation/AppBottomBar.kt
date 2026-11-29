@@ -1,5 +1,6 @@
 package com.example.gymtracker.ui.navigation
 
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxHeight
 import dev.chrisbanes.haze.HazeState
@@ -33,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,10 +52,11 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.composables.icons.lucide.ChartNoAxesColumn
-import com.composables.icons.lucide.House
+import com.composables.icons.lucide.Dumbbell
+import com.composables.icons.lucide.History
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.UserRound
+import com.composables.icons.lucide.Play
+import com.composables.icons.lucide.Zap
 import com.example.gymtracker.ui.components.atoms.cardColor
 import com.example.gymtracker.ui.components.atoms.pressable
 import com.example.gymtracker.ui.rememberAppHaptics
@@ -64,29 +65,30 @@ import com.example.gymtracker.ui.theme.Radius
 import com.example.gymtracker.ui.theme.Spacing
 
 /**
- * The three tab destinations — Foodprint's bar. Starting a workout is an *action*, not a place,
- * so it is the round "+" beside the bar rather than a fourth tab.
+ * The three tab destinations, named for the gym's jobs (house rule 0). Starting a workout is an
+ * *action*, not a place, so it is the round lightning button beside the bar rather than a fourth tab; settings
+ * are rare, so they are a page behind Train's gear rather than a tab.
  */
 enum class BarDestination(
     val label: String,
     val icon: ImageVector,
 ) {
-    Home("Home", Lucide.House),
+    Train("Train", Lucide.Dumbbell),
+    History("History", Lucide.History),
     Progress("Progress", Lucide.ChartNoAxesColumn),
-    You("You", Lucide.UserRound),
 }
 
 /** Whether [this] destination is (or sits under) one of the three bar tabs. */
 fun NavDestination?.barDestination(): BarDestination? = when {
     this == null -> null
-    hierarchy.any { it.hasRoute(HomeRoute::class) } -> BarDestination.Home
+    hierarchy.any { it.hasRoute(TrainRoute::class) } -> BarDestination.Train
+    hierarchy.any { it.hasRoute(HistoryRoute::class) } -> BarDestination.History
     hierarchy.any { it.hasRoute(ProgressRoute::class) } -> BarDestination.Progress
-    hierarchy.any { it.hasRoute(YouRoute::class) } -> BarDestination.You
     else -> null
 }
 
 private val BarHeight = 60.dp
-/** The selected-tab capsule and the ink disc inside "+" share this size. */
+/** The selected-tab capsule and the ink disc inside the lightning button share this size. */
 private val CapsuleHeight = 44.dp
 private val BarBottomGap = 12.dp
 
@@ -102,13 +104,16 @@ fun bottomBarClearance(): Dp =
 /**
  * A floating frosted-glass pill: the selected tab is an ink capsule with its label, the
  * others are bare icons. The label slides out as the capsule grows, so a tab
- * switch reads as one motion. The "+" sits beside it as its own round button.
+ * switch reads as one motion. The lightning button sits beside it on its own: a tap starts a
+ * quick log ([running]: resumes the workout, and shows a play glyph), a long-press picks a plan.
  */
 @Composable
 fun AppBottomBar(
     current: BarDestination?,
     onSelect: (BarDestination) -> Unit,
     onAdd: () -> Unit,
+    onAddLong: () -> Unit,
+    running: Boolean,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
@@ -170,15 +175,18 @@ fun AppBottomBar(
                 .clip(CircleShape)
                 .hazeEffect(state = hazeState, style = glass)
                 .border(1.dp, scheme.outlineVariant, CircleShape)
-                .semantics { role = Role.Button; contentDescription = "Start a workout" }
-                .pressable(scaleTo = 0.9f) { haptics.light(); onAdd() },
+                .semantics { role = Role.Button; contentDescription = if (running) "Resume workout" else "Quick log" }
+                .pressable(
+                    scaleTo = 0.9f,
+                    onLongClick = { haptics.light(); onAddLong() },
+                ) { haptics.light(); onAdd() },
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 Modifier.size(CapsuleHeight).clip(CircleShape).background(scheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Lucide.Plus, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(22.dp))
+                Icon(if (running) Lucide.Play else Lucide.Zap, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(22.dp))
             }
         }
     }

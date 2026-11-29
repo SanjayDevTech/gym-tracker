@@ -58,6 +58,13 @@ interface PlanDao {
     @Query("DELETE FROM plans WHERE id = :id")
     suspend fun deletePlan(id: Long)
 
+    @Query("SELECT * FROM plans ORDER BY created_at_millis ASC")
+    suspend fun allPlans(): List<PlanEntity>
+
+    /** The list-order key; see [PlanEntity.createdAtMillis]. */
+    @Query("UPDATE plans SET created_at_millis = :orderKey WHERE id = :id")
+    suspend fun setPlanOrderKey(id: Long, orderKey: Long)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlanned(planned: PlannedExerciseEntity): Long
 

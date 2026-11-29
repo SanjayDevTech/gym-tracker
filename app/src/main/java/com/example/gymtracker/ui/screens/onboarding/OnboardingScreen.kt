@@ -176,7 +176,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
             when (page) {
                 0 -> WelcomePage()
                 1 -> PrivacyPage()
-                2 -> PageScaffold(1, "About you", "So Lift Up can greet you and show your weights the way you think in them.") {
+                2 -> PageScaffold(1, "About you", "Your name for the profile, and weights the way you think in them.") {
                     Section("Name") {
                         AppTextField(
                             value = name,
@@ -337,7 +337,7 @@ private fun floatOffset(phase: Float): Float {
     return sin((t + phase) * 2 * PI).toFloat()
 }
 
-/** A tiny, live-looking Home: a lit-up body map, the week's sessions and the streak. */
+/** A tiny, live-looking preview: a lit-up body map, the week's sessions and the streak. */
 @Composable
 private fun WelcomeArt() {
     val ramp = heatRamp()

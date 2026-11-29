@@ -1,4 +1,4 @@
-package com.example.gymtracker.ui.screens.home
+package com.example.gymtracker.ui.screens.train
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -42,8 +42,8 @@ import com.example.gymtracker.ui.theme.Radius
 import com.example.gymtracker.ui.theme.Spacing
 
 /**
- * The "+" beside the tab bar: what to start. A quick log on top, then every plan. (With a workout
- * already running, "+" resumes it instead and this sheet never opens.)
+ * Long-press on the lightning button beside the tab bar: what to start. A quick log on top, then every plan.
+ * (A tap on it starts the quick log straight away, or resumes the running workout.)
  */
 @Composable
 fun StartWorkoutSheet(

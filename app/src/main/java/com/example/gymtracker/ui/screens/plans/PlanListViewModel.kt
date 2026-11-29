@@ -1,11 +1,6 @@
 package com.example.gymtracker.ui.screens.plans
 
-import com.example.gymtracker.data.Muscle
 import com.example.gymtracker.data.SetType
-import com.example.gymtracker.domain.ExerciseMuscleMap
-import com.example.gymtracker.domain.MuscleVolume
-import com.example.gymtracker.domain.SessionWindow
-import com.example.gymtracker.domain.SessionWindowSet
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gymtracker.data.GymRepository
@@ -76,42 +71,19 @@ data class WeekSummary(
     val sets7d: Int,
 )
 
-/** One of Home's recent sessions. */
-data class RecentSession(
-    val sessionId: Long,
-    val title: String,
-    val dateEpochDay: Long,
-    val doneSets: Int,
-    val volumeKg: Double,
-    val durationMillis: Long?,
-)
-
-/** This week's working sets per muscle, for Home's body map. */
-data class WeekMuscles(
-    /** 0..1 per trained muscle, for the heat ramp. */
-    val levels: Map<Muscle, Float>,
-    /** Most-trained first, with working sets. */
-    val ranked: List<Pair<Muscle, Float>>,
-)
+/** Train's Up next: the plan to start, and the name of the one last trained (null if none). */
+data class UpNext(val card: PlanCard, val after: String?)
 
 data class TrainState(
     val live: LiveSession?,
     val week: WeekSummary,
     val plans: List<PlanCard>,
+    /** Null with no plan that has exercises. */
+    val upNext: UpNext?,
     val unit: WeightUnit,
-    val name: String,
     /** Working sets per day this week, Mon = 0 … Sun = 6. */
     val setsByDay: List<Int>,
-    val muscles: WeekMuscles,
-    val recent: List<RecentSession>,
-    /** Monday that starts the heatmap; [heatSets] holds one entry per day from it. */
-    val heatStart: Long,
-    /** Completed sets per day over the last [HEAT_WEEKS] weeks, oldest first. */
-    val heatSets: List<Int>,
 )
-
-/** Weeks on Home's heatmap — Foodprint's rhythm, 18 weeks. */
-const val HEAT_WEEKS = 18
 
 class PlanListViewModel(
     private val repository: GymRepository,
@@ -119,17 +91,11 @@ class PlanListViewModel(
     prefs: PreferencesStore,
 ) : ViewModel() {
 
-    private val settings = combine(prefs.weeklyTargetSessions, prefs.weightUnit, prefs.userName) { target, unit, name ->
-        Triple(target, unit, name)
-    }
+    private val settings = combine(prefs.weeklyTargetSessions, prefs.weightUnit) { target, unit -> target to unit }
 
-    // shortcut: the week is fixed when Home opens, so a session left open past midnight on Sunday
-    // keeps showing last week until Home is reopened.
+    // shortcut: the week is fixed when Train opens, so a session left open past midnight on Sunday
+    // keeps showing last week until Train is reopened.
     private val weekStart = WeeklyTarget.weekStart(DateUtil.todayEpochDay())
-    private val thisWeek = combine(
-        repository.observeSessionsWithSetsInRange(weekStart, weekStart + 6),
-        repository.observeAllExercisesIncludingDeleted(),
-    ) { sessions, exercises -> sessions to exercises }
 
     /** Null until the first Room emission: no "No plans yet" flash. */
     val state: StateFlow<TrainState?> = combine(
@@ -141,8 +107,8 @@ class PlanListViewModel(
             repository.observeSessionDraft(),
         ) { plans, planned, exercises, sessions, draft -> Inputs(plans, planned, exercises, sessions, draft) },
         settings,
-        thisWeek,
-    ) { inputs, (target, unit, name), (weekSessions, allExercises) ->
+        repository.observeSessionsWithSetsInRange(weekStart, weekStart + 6),
+    ) { inputs, (target, unit), weekSessions ->
         val today = DateUtil.todayEpochDay()
         val exById = inputs.exercises.associateBy { it.id }
         val plannedByPlan = inputs.planned.groupBy { it.planId }
@@ -176,48 +142,21 @@ class PlanListViewModel(
             volumeKg7d = volume7d,
             sets7d = sets7d,
         )
-        val muscleMap = allExercises.associate { it.id to ExerciseMuscleMap(it.primaryMuscles, it.secondaryMuscles) }
-        val windows = weekSessions.map { s ->
-            SessionWindow(
-                dateEpochDay = s.session.dateEpochDay,
-                sets = s.sets.map {
-                    SessionWindowSet(it.exerciseId, it.repsDone, it.weightKg, it.isCompleted, it.setType == SetType.Warmup)
-                },
-            )
-        }
-        val muscleSets = MuscleVolume.computeForWindow(windows, weekStart..weekStart + 6, muscleMap)
-            .filterValues { it > 0f }
         val setsByDay = List(7) { i ->
             weekSessions.filter { it.session.dateEpochDay == weekStart + i }
                 .sumOf { s -> s.sets.count { it.isCompleted && it.setType != SetType.Warmup } }
         }
-        val planNames = inputs.plans.associate { it.id to it.name }
-        val recent = inputs.sessions.sortedByDescending { it.loggedAtMillis }.take(RECENT_COUNT).map {
-            RecentSession(
-                sessionId = it.sessionId,
-                title = it.planId?.let(planNames::get) ?: "Quick log",
-                dateEpochDay = it.dateEpochDay,
-                doneSets = it.doneSets,
-                volumeKg = it.volumeKg,
-                durationMillis = it.startedAtMillis?.let { start -> (it.loggedAtMillis - start).takeIf { d -> d > 0 } },
-            )
-        }
-        val heatStart = weekStart - (HEAT_WEEKS - 1) * 7L
-        val setsByDate = inputs.sessions.groupBy { it.dateEpochDay }.mapValues { (_, v) -> v.sumOf { it.doneSets } }
+        val lastPlanId = inputs.sessions
+            .filter { it.planId != null }
+            .maxByOrNull { it.loggedAtMillis }
+            ?.planId
         TrainState(
-            heatStart = heatStart,
-            heatSets = List(HEAT_WEEKS * 7) { setsByDate[heatStart + it] ?: 0 },
             live = inputs.draft?.toLive(),
             week = week,
             plans = cards,
+            upNext = upNext(cards, lastPlanId),
             unit = unit,
-            name = name,
             setsByDay = setsByDay,
-            muscles = WeekMuscles(
-                levels = MuscleVolume.normalize(muscleSets),
-                ranked = muscleSets.entries.sortedByDescending { it.value }.map { it.key to it.value },
-            ),
-            recent = recent,
         )
     }
         // Folds every session and decodes the draft JSON on each emission (Train is the start
@@ -250,11 +189,24 @@ class PlanListViewModel(
         val draft: SessionDraftEntity?,
     )
 
-    private companion object {
-        const val RECENT_COUNT = 3
-        val json = Json { ignoreUnknownKeys = true }
+    companion object {
+        /**
+         * The plan after [lastPlanId] in list order, skipping empty plans and wrapping round — so
+         * Push A → Pull A → Legs A → Push B … follows a template's rotation. With nothing trained
+         * yet (or the last plan deleted), the first plan that has exercises.
+         */
+        fun upNext(cards: List<PlanCard>, lastPlanId: Long?): UpNext? {
+            val startable = cards.filter { it.exerciseCount > 0 }
+            if (startable.isEmpty()) return null
+            val i = cards.indexOfFirst { it.plan.id == lastPlanId }
+            if (i < 0) return UpNext(startable.first(), after = null)
+            val next = (1..cards.size).map { cards[(i + it) % cards.size] }.first { it.exerciseCount > 0 }
+            return UpNext(next, after = cards[i].plan.name)
+        }
 
-        fun SessionDraftEntity.toLive(): LiveSession {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        private fun SessionDraftEntity.toLive(): LiveSession {
             val payload = runCatching {
                 json.decodeFromString(SessionDraftPayload.serializer(), payloadJson)
             }.getOrNull()

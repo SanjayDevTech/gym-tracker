@@ -35,7 +35,7 @@ class PreferencesStore(private val context: Context) {
         val UserName = stringPreferencesKey("user_name")
     }
 
-    /** Light / Dark / Match system (You → Appearance). Light for a new install, as in Foodprint. */
+    /** Light / Dark / Match system (Settings → Appearance). Light for a new install, as in Foodprint. */
     val themeMode: Flow<ThemeMode> = context.dataStore.data
         .map { ThemeMode.fromName(it[Keys.ThemeMode]) }
         .distinctUntilChanged()
@@ -43,14 +43,14 @@ class PreferencesStore(private val context: Context) {
     suspend fun setThemeMode(value: ThemeMode) =
         context.dataStore.edit { it[Keys.ThemeMode] = value.name }
 
-    /** False until the first-run flow finishes; the app then opens on Home. */
+    /** False until the first-run flow finishes; the app then opens on Train. */
     val onboarded: Flow<Boolean> = context.dataStore.data
         .map { it[Keys.Onboarded] ?: false }
         .distinctUntilChanged()
 
     suspend fun setOnboarded() = context.dataStore.edit { it[Keys.Onboarded] = true }
 
-    /** First name for the Home greeting; blank when skipped. */
+    /** First name for the Settings profile card; blank when skipped. */
     val userName: Flow<String> = context.dataStore.data
         .map { it[Keys.UserName].orEmpty() }
         .distinctUntilChanged()

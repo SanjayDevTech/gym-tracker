@@ -8,7 +8,10 @@ import com.example.gymtracker.data.SetType
 import com.example.gymtracker.data.WeightUnit
 import com.example.gymtracker.data.db.SessionEntity
 import com.example.gymtracker.data.db.SessionWithSets
+import com.example.gymtracker.domain.DateUtil
 import com.example.gymtracker.domain.WeeklyTarget
+import com.example.gymtracker.domain.currentRunOfWeeks
+import com.example.gymtracker.ui.screens.plans.WeekSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,10 +43,17 @@ data class HistoryWeek(
 data class HistoryState(
     val weeks: List<HistoryWeek>,
     val unit: WeightUnit,
+    /** This week against the target, for the streak tile. */
+    val week: WeekSummary,
+    /** Monday that starts the heatmap; [heatSets] holds one entry per day from it. */
+    val heatStart: Long,
+    /** Completed sets per day over the last [HEAT_WEEKS] weeks, oldest first. */
+    val heatSets: List<Int>,
 )
 
 /**
- * History. Sessions grouped by ISO week. Starts at `null` so the
+ * History (a tab). The streak and the training-rhythm heatmap, then sessions grouped by ISO
+ * week. Starts at `null` so the
  * screen draws only its top bar until Room's first emission; an empty list is a real empty.
  */
 class HistoryViewModel(
@@ -54,14 +64,38 @@ class HistoryViewModel(
         repository.observeAllSessionsWithSets(),
         repository.observePlans(),
         prefs.weightUnit,
-    ) { sessions, plans, unit ->
+        prefs.weeklyTargetSessions,
+    ) { sessions, plans, unit, target ->
         val planNames = plans.associate { it.id to it.name }
         val weeks = sessions
             .map { it.toRow(planNames) }
             .groupBy { WeeklyTarget.weekStart(it.dateEpochDay) }
             .map { (week, rows) -> HistoryWeek(week, rows) }
             .sortedByDescending { it.weekStartEpochDay }
-        HistoryState(weeks, unit)
+        val today = DateUtil.todayEpochDay()
+        val weekStart = WeeklyTarget.weekStart(today)
+        val days = sessions.map { it.session.dateEpochDay }
+        val week = WeekSummary(
+            sessions = WeeklyTarget.sessionsInWeek(days, today),
+            target = target,
+            trainedDays = days.filter { it in weekStart until weekStart + 7 }.map { (it - weekStart).toInt() }.toSet(),
+            todayIndex = (today - weekStart).toInt(),
+            onTarget = WeeklyTarget.weeksOnTarget(days, target, today),
+            streakWeeks = WeeklyTarget.currentRunOfWeeks(days, target, today),
+            bestRunWeeks = WeeklyTarget.bestRunOfWeeks(days, target),
+            // The streak tile reads neither.
+            volumeKg7d = 0.0,
+            sets7d = 0,
+        )
+        val heatStart = weekStart - (HEAT_WEEKS - 1) * 7L
+        val setsByDate = weeks.flatMap { it.sessions }.groupBy { it.dateEpochDay }.mapValues { (_, v) -> v.sumOf { it.doneSets } }
+        HistoryState(
+            weeks = weeks,
+            unit = unit,
+            week = week,
+            heatStart = heatStart,
+            heatSets = List(HEAT_WEEKS * 7) { setsByDate[heatStart + it] ?: 0 },
+        )
     }
         // Every session with every set is folded here on each emission: keep it off Main.
         .flowOn(Dispatchers.Default)

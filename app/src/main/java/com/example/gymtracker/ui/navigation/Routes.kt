@@ -4,7 +4,7 @@ import androidx.annotation.Keep
 import kotlinx.serialization.Serializable
 
 /*
- * Every destination. The three bar destinations ([HomeRoute], [ProgressRoute], [YouRoute]) are
+ * Every destination. The three bar destinations ([TrainRoute], [HistoryRoute], [ProgressRoute]) are
  * peers; everything else is a leaf page that pushes onto whichever tab is current and hides the
  * bar. [OnboardingRoute] is the whole graph until the first run finishes.
  */
@@ -13,18 +13,18 @@ import kotlinx.serialization.Serializable
 
 // ---- Bottom-bar destinations ----------------------------------------------
 
-/** Start destination: live session, the week, the muscle map, plans and recent sessions. */
-@Serializable object HomeRoute
-/** Consistency, volume, muscles over any period. */
+/** Start destination: the live workout, Up next, the week, and the plans. */
+@Serializable object TrainRoute
+/** The streak and rhythm, then every session by training week. */
+@Serializable object HistoryRoute
+/** Lifts, volume, muscles and consistency over any period. */
 @Serializable object ProgressRoute
-/** Settings, library and data, behind a profile card. */
-@Serializable object YouRoute
 
 // ---- Leaf pages ------------------------------------------------------------
 
-/** Every session, newest first — from Home's "Recent" and Progress. */
-@Serializable object HistoryRoute
-/** Plans & backup, from You. */
+/** Settings, library and data, behind a profile card — from Train's gear. */
+@Serializable object SettingsRoute
+/** Plans & backup, from Settings. */
 @Serializable object DataRoute
 
 /** The exercise library, from Progress's top-bar action. */
@@ -50,6 +50,8 @@ import kotlinx.serialization.Serializable
 @Serializable object ImportPlanRoute
 
 /** Plan templates, from New plan and Plans & backup. */
+/** Drag the plans into rotation order, from the Plans card on Train. */
+@Serializable object ReorderPlansRoute
 @Serializable object TemplatesRoute
 @Serializable data class TemplateDetailRoute(val templateId: String)
 

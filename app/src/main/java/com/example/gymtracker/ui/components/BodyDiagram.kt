@@ -101,7 +101,7 @@ fun BodyDiagram(
     }
 }
 
-/** Front and back side by side, each captioned. The muscle map on Home and Progress. */
+/** Front and back side by side, each captioned. The muscle map on Progress. */
 @Composable
 fun BodyMap(
     fills: Map<Muscle, Color>,

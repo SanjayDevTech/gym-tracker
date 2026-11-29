@@ -15,6 +15,10 @@ data class PlanEntity(
     @ColumnInfo(name = "client_uuid") val clientUuid: String,
     @ColumnInfo(name = "name") val name: String,
     @ColumnInfo(name = "notes") val notes: String = "",
+    /**
+     * When the plan was made, and also the plans' **list order** (ascending). That order is Train's
+     * list and Up next's rotation; reordering rewrites it (see [PlanOrder]). Never shown as a date.
+     */
     @ColumnInfo(name = "created_at_millis") val createdAtMillis: Long,
 )
 

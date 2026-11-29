@@ -1,5 +1,7 @@
 package com.example.gymtracker.ui.screens.settings
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -27,12 +29,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,10 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Database
-import com.composables.icons.lucide.History
 import com.composables.icons.lucide.LayoutTemplate
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Moon
@@ -64,7 +62,6 @@ import com.composables.icons.lucide.SunMoon
 import com.composables.icons.lucide.Target
 import com.composables.icons.lucide.Timer
 import com.composables.icons.lucide.UserRound
-import com.composables.icons.lucide.Utensils
 import com.composables.icons.lucide.Vibrate
 import com.example.gymtracker.data.ThemeMode
 import com.example.gymtracker.data.VolumeMetric
@@ -84,14 +81,12 @@ import com.example.gymtracker.ui.components.atoms.Stepper
 import com.example.gymtracker.ui.components.atoms.cardColor
 import com.example.gymtracker.ui.components.atoms.pressable
 import com.example.gymtracker.ui.components.atoms.staggerIn
-import com.example.gymtracker.ui.components.openFoodprint
 import com.example.gymtracker.ui.format.EM_DASH
 import com.example.gymtracker.ui.format.NBSP
 import com.example.gymtracker.ui.format.formatClock
 import com.example.gymtracker.ui.format.formatVolumeNumber
 import com.example.gymtracker.ui.format.grouped
 import com.example.gymtracker.ui.format.plural
-import com.example.gymtracker.ui.navigation.bottomBarClearance
 import com.example.gymtracker.ui.screens.logger.SessionLoggerViewModel
 import com.example.gymtracker.ui.screens.plans.components.TextEntrySheet
 import com.example.gymtracker.ui.theme.AppText
@@ -106,20 +101,20 @@ import java.util.Locale
 
 private val RestPresets: List<Int?> = listOf(60, 90, 120, 180)
 
-private enum class YouSheet { WeeklyTarget, DefaultRest, Appearance, Name, Foodprint }
+private enum class YouSheet { WeeklyTarget, DefaultRest, Appearance, Name }
 
 /**
- * You — the third tab, Foodprint's You for training: a gradient profile card with all-time
- * figures, then the settings as icon rows that show their current value and open a sheet (short)
- * or a page (long).
+ * Settings — a page behind Train's gear, not a tab: you come here rarely (house rule 0). A
+ * gradient profile card with all-time figures, then the settings as icon rows that show their
+ * current value and open a sheet (short) or a page (long).
  */
 @Composable
-fun YouScreen(
+fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onBack: () -> Unit,
     onOpenData: () -> Unit,
     onOpenExercises: () -> Unit,
     onOpenTemplates: () -> Unit,
-    onOpenHistory: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scheme = MaterialTheme.colorScheme
@@ -128,14 +123,14 @@ fun YouScreen(
     val version = remember(context) { appVersion(context) }
 
     Column(Modifier.fillMaxSize()) {
-        AppTopBar("You")
+        AppTopBar("Settings", onBack = onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = Spacing.gutter,
                 end = Spacing.gutter,
                 top = Spacing.s,
-                bottom = bottomBarClearance(),
+                bottom = Spacing.xxl,
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
@@ -198,14 +193,6 @@ fun YouScreen(
                     AppDivider()
                     SettingRow("Plan templates", Lucide.LayoutTemplate, Pastel.Rose, onClick = onOpenTemplates)
                     AppDivider()
-                    SettingRow(
-                        "History",
-                        Lucide.History,
-                        Pastel.Mint,
-                        value = "${state.lifetime.sessions} ${plural(state.lifetime.sessions, "session")}",
-                        onClick = onOpenHistory,
-                    )
-                    AppDivider()
                     SettingRow("Plans & backup", Lucide.Database, Pastel.Sky, onClick = onOpenData)
                 }
             }
@@ -222,16 +209,9 @@ fun YouScreen(
                     SettingRowFrame("Haptic feedback", Lucide.Vibrate, Pastel.Sand) {
                         AppSwitch(checked = state.haptics, onCheckedChange = { viewModel.setHaptics(it) })
                     }
-                    AppDivider()
-                    SettingRow(
-                        label = "Foodprint",
-                        icon = Lucide.Utensils,
-                        pastel = Pastel.Mint,
-                        value = "Food diary",
-                        onClick = { if (!openFoodprint(context)) sheet = YouSheet.Foodprint },
-                    )
                 }
             }
+            item("quote") { ClosingQuote() }
             item("version") {
                 Text(
                     "Lift Up $version · offline-first",
@@ -276,7 +256,7 @@ fun YouScreen(
         )
         YouSheet.Name -> TextEntrySheet(
             title = "Your name",
-            caption = "Home greets you by your first name. Leave it blank to skip.",
+            caption = "Shown on your profile card. Leave it blank to skip.",
             initial = state.name,
             placeholder = "Name",
             confirmLabel = "Save",
@@ -284,17 +264,6 @@ fun YouScreen(
             onConfirm = { viewModel.setName(it); sheet = null },
             onDismiss = { sheet = null },
         )
-        YouSheet.Foodprint -> AppSheet(onDismiss = { sheet = null }) {
-            SheetTitleRow("Foodprint isn't installed", onClose = { sheet = null })
-            Spacer(Modifier.height(Spacing.s))
-            Text(
-                "Foodprint is the food diary that pairs with Lift Up: meals, 30 nutrients and streaks, " +
-                    "private on your phone. Install it and this row takes you straight there.",
-                style = AppText.body,
-                color = scheme.onSurfaceVariant,
-            )
-            AppButton("Got it", onClick = { sheet = null }, modifier = Modifier.fillMaxWidth().padding(top = Spacing.xl))
-        }
         null -> Unit
     }
 }

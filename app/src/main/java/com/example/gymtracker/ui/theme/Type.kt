@@ -16,7 +16,7 @@ import com.example.gymtracker.R
  *
  * | Role | Style |
  * |---|---|
- * | The closing quote on Home | `quote` |
+ * | The closing quote on Settings | `quote` |
  * | The one hero figure on a screen | `numberXXL` |
  * | A sheet's live readout | `numberXL` |
  * | A figure in a card | `numberL` |
@@ -82,7 +82,7 @@ object AppText {
         fontSize = 17.sp, lineHeight = 22.sp, fontFeatureSettings = TNUM,
     )
 
-    /** The big closing line at the foot of Home. */
+    /** The big closing line at the foot of Settings. */
     val quote = TextStyle(
         fontFamily = DisplayFont, fontWeight = FontWeight.ExtraBold,
         fontSize = 44.sp, lineHeight = 46.sp, letterSpacing = (-1.2).sp,

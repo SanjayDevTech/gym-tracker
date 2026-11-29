@@ -1,5 +1,6 @@
 package com.example.gymtracker.ui.screens.history
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +33,8 @@ import com.example.gymtracker.ui.components.atoms.AppTopBar
 import com.example.gymtracker.ui.components.atoms.EmptyState
 import com.example.gymtracker.ui.components.atoms.Eyebrow
 import com.example.gymtracker.ui.components.atoms.Section
+import com.example.gymtracker.ui.components.atoms.staggerIn
+import com.example.gymtracker.ui.navigation.bottomBarClearance
 import com.example.gymtracker.ui.format.formatDuration
 import com.example.gymtracker.ui.format.formatVolume
 import com.example.gymtracker.ui.format.plural
@@ -45,12 +47,12 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * History (no back arrow). Sessions by ISO week: a standing head per
- * week with its session count, then one row per session (day eyebrow · plan name · meta ·
- * trailing set count). Bar screen: no FAB, so no bottom clearance; the NavHost owns the bar inset.
+ * History — a tab again, as before the revamp. The streak and the training-rhythm heatmap on top,
+ * then sessions by ISO week: a card per week with its session count, one row per session (day
+ * eyebrow · plan name · meta · trailing set count). Pads its list by [bottomBarClearance].
  */
 @Composable
-fun HistoryScreen(onBack: () -> Unit, onOpenSession: (Long) -> Unit) {
+fun HistoryScreen(onOpenSession: (Long) -> Unit) {
     val container = LocalAppContainer.current
     val vm: HistoryViewModel = viewModel(
         factory = AppViewModelFactory(
@@ -62,7 +64,7 @@ fun HistoryScreen(onBack: () -> Unit, onOpenSession: (Long) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = { AppTopBar(title = "History", onBack = onBack) },
+        topBar = { AppTopBar(title = "History") },
         modifier = Modifier.fillMaxSize(),
     ) { padding ->
         // Loading: top bar only until the first emission.
@@ -82,10 +84,12 @@ fun HistoryScreen(onBack: () -> Unit, onOpenSession: (Long) -> Unit) {
                 start = Spacing.gutter,
                 end = Spacing.gutter,
                 top = Spacing.s,
-                bottom = Spacing.l,
+                bottom = bottomBarClearance(),
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
+            item(key = "streak") { StreakTile(week = s.week, modifier = Modifier.staggerIn(0)) }
+            item(key = "rhythm") { RhythmHeatmap(start = s.heatStart, sets = s.heatSets, modifier = Modifier.staggerIn(1)) }
             // One card per ISO week, newest first.
             s.weeks.forEach { week ->
                 item(key = "week-${week.weekStartEpochDay}", contentType = "week") {
