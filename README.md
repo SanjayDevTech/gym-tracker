@@ -20,14 +20,14 @@
 
 <p align="center">
   <img src="docs/screenshots/01-welcome.png" width="24%" alt="Train well. See it clearly.">
-  <img src="docs/screenshots/02-home.png" width="24%" alt="Your week at a glance">
-  <img src="docs/screenshots/03-muscles.png" width="24%" alt="See every muscle">
-  <img src="docs/screenshots/04-log.png" width="24%" alt="Log a set in a tap">
+  <img src="docs/screenshots/02-train.png" width="24%" alt="Your next workout, one tap away">
+  <img src="docs/screenshots/03-log.png" width="24%" alt="Log a set in a tap">
+  <img src="docs/screenshots/04-rest.png" width="24%" alt="Rest that runs itself">
 </p>
 <p align="center">
-  <img src="docs/screenshots/05-rest.png" width="24%" alt="Rest that runs itself">
-  <img src="docs/screenshots/06-habit.png" width="24%" alt="Build the habit">
-  <img src="docs/screenshots/07-progress.png" width="24%" alt="See where you're headed">
+  <img src="docs/screenshots/05-lifts.png" width="24%" alt="Getting stronger?">
+  <img src="docs/screenshots/06-muscles.png" width="24%" alt="See every muscle">
+  <img src="docs/screenshots/07-volume.png" width="24%" alt="See where you're headed">
   <img src="docs/screenshots/08-exercise.png" width="24%" alt="Every lift, charted">
 </p>
 <p align="center">
@@ -37,19 +37,20 @@
   <img src="docs/screenshots/12-you.png" width="24%" alt="All your training">
 </p>
 
-Lift Up is the training half of a pair: it shares its design system with
-[Foodprint](../food-tracker), the food diary, and a **Lift | Food** switch on Home jumps
-between the two.
+Lift Up shares its design system with [Foodprint](../food-tracker), the food diary, but
+is laid out and coloured for the gym: start the next workout in one tap, log between sets,
+see every lift and muscle.
 
 Your data never leaves the phone. There is no account, no analytics and no ads, and the app
 does not request the internet permission at all — it cannot make a network call.
 
 ## What it does
 
-- **Home at a glance:** the week against your target and sets per day, a **body map** (front
-  and back, hands and feet) lit by this week's volume per muscle, your plans with a one-tap
-  Start, a streak of weeks on target, an 18-week rhythm heatmap, and the last few sessions.
-  The round **+** beside the tab bar starts a workout from anywhere.
+- **Train, Progress, You:** three tabs. **Train** opens on **Up next** — the plan after the
+  one you last trained, so a split rotates by itself — with a full-width Start, then the week
+  against your target and every plan with its own Start. Reorder plans to set the rotation.
+  The round **lightning** button beside the tab bar starts a quick log from anywhere (or
+  resumes the workout running); long-press it to pick a plan.
 - **A short first run:** what the app does, how it treats your data, then your name and
   units, your weekly target and rest, and an optional ready-made split to start from.
 - **Plans** with target sets and a rep range per exercise, built in the editor or imported
@@ -66,14 +67,16 @@ does not request the internet permission at all — it cannot make a network cal
   its rep range without grinding to failure, the app tells you it is time to add weight.
 - **Exercise library:** 176 built-in exercises (75 compound, 85 isolation, 9 mobility,
   7 cardio), each tagged with primary and secondary muscles across 18 regions. Add your own.
-- **Progress:** the body map shaded by training volume per muscle, counted in sets or
-  tonnage, over any week, month or year; per-exercise progress charts; and a training
-  calendar.
+- **Progress:** your streak of weeks on target, then **Lifts** — the period's most-trained
+  exercises with their best estimated 1RM and the change against the weeks before — weekly
+  volume, a **body map** (front and back) shaded by sets or tonnage per muscle over any week,
+  month or year, a training calendar, and your latest sessions with the full history a tap
+  away. Each exercise has its own progress charts.
 - **A weekly target** instead of a daily streak — "3 of 4 this week" — so a rest day is not
   a broken chain.
 - **kg or lb**, switchable at any time; weights are stored in kg and converted for display.
 - **Backup and restore** of everything, or just your plans, to a file you choose.
-- **Light, dark or match system**, light by default.
+- **Light, dark or match system**, following your phone by default.
 
 ## Install
 
@@ -114,9 +117,9 @@ Single module, MVVM:
 - `session/`: the foreground service and notification that carry a session in the background.
 - `ui/`: shared components in `components/`, one package per screen under `screens/`.
 
-The look follows Foodprint's design system, written up in
-[docs/ui-house-rules.md](docs/ui-house-rules.md): cards on a calm canvas, ink actions, soft
-pastel gradients behind the one number a screen is about. Home is the reference screen.
+The structure follows Foodprint's design system — cards on a calm canvas, ink actions — with
+Lift Up's own "iron and ember" colour and gym-first layout, written up in
+[docs/ui-house-rules.md](docs/ui-house-rules.md). Train is the reference screen.
 
 ## How it was made
 
