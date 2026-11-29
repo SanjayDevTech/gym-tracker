@@ -9,8 +9,9 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- Splash theme (core-splashscreen). Light in both themes: the ink-and-coral mark on the
-         canvas, no dark tile. `postSplashScreenTheme` is what we switch to right after onCreate. -->
+    <!-- Splash theme (core-splashscreen). Follows the phone's theme: the canvas colour with the
+         dumbbell inverted on it (splash_background / splash_mark, overridden in values-night).
+         `postSplashScreenTheme` is what we switch to right after onCreate. -->
     <style name="Theme.GymTracker.SplashScreen" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>

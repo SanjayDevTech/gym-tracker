@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="launcher_background">#FF0B0B0E</color>
+    <!-- Without these two the splash followed the light values, so a dark-themed phone opened
+         the app on a near-white screen and then cut to the dark canvas. The mark inverts with it. -->
+    <color name="splash_background">#FF0B0B0E</color>
+    <color name="splash_mark">#FFF4F4F7</color>
 </resources>
