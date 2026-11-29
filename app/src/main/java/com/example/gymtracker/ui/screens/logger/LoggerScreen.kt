@@ -71,6 +71,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -331,12 +332,18 @@ fun LoggerScreen(
                     contentPadding = padding,
                 )
                 state.groups.isEmpty() -> EmptyLogger(onAddExercises = onAddExercises, padding = padding)
+                // While the keyboard is up the list *ends* at the dock instead of scrolling under it.
+                // A focused field is only scrolled into view when its viewport shrinks; with the dock
+                // as bottom padding the viewport stayed full height, so a field in the lower half sat
+                // behind the keyboard. Closed, the list still runs under the dock as before.
                 else -> LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (imeOpen) Modifier.padding(bottom = padding.calculateBottomPadding()) else Modifier),
                     contentPadding = PaddingValues(
                         top = padding.calculateTopPadding(),
-                        bottom = padding.calculateBottomPadding() + Spacing.l,
+                        bottom = (if (imeOpen) 0.dp else padding.calculateBottomPadding()) + Spacing.l,
                         start = Spacing.gutter,
                         end = Spacing.gutter,
                     ),
