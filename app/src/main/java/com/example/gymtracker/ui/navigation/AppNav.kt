@@ -236,22 +236,18 @@ private fun AppNavHost(onboarded: Boolean) {
                     onResumeSession = { nav.navigate(SessionLoggerRoute(planId = it)) },
                     onOpenTemplates = { nav.navigate(TemplatesRoute) },
                     onReorderPlans = { nav.navigate(ReorderPlansRoute) },
-                    onOpenYou = { nav.navigate(YouRoute) },
+                    onOpenYou = { nav.toBarDestination(BarDestination.You) },
                 )
-            }
-
-            composable<HistoryRoute> {
-                HistoryScreen(onOpenSession = { nav.navigate(SessionDetailRoute(it)) })
             }
 
             composable<ProgressRoute> {
                 ProgressScreen(
                     onOpenExercises = { nav.navigate(ExercisesRoute) },
                     onOpenExercise = { nav.navigate(ExerciseDetailRoute(it)) },
+                    onOpenHistory = { nav.navigate(HistoryRoute) },
+                    onOpenSession = { nav.navigate(SessionDetailRoute(it)) },
                 )
             }
-
-            // ---- Leaf pages -----------------------------------------------------------------
 
             composable<YouRoute> {
                 val vm: SettingsViewModel = viewModel(
@@ -263,10 +259,18 @@ private fun AppNavHost(onboarded: Boolean) {
                 )
                 YouScreen(
                     viewModel = vm,
-                    onBack = { nav.popBackStack() },
                     onOpenData = { nav.navigate(DataRoute) },
                     onOpenExercises = { nav.navigate(ExercisesRoute) },
                     onOpenTemplates = { nav.navigate(TemplatesRoute) },
+                )
+            }
+
+            // ---- Leaf pages -----------------------------------------------------------------
+
+            composable<HistoryRoute> {
+                HistoryScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenSession = { nav.navigate(SessionDetailRoute(it)) },
                 )
             }
 
@@ -467,15 +471,15 @@ private fun AppNavHost(onboarded: Boolean) {
 
 /**
  * Switch bar tabs. The three are peers, not a stack:
- * `popUpTo(TrainRoute)` with `saveState`/`restoreState` means Train → History → Progress → back
+ * `popUpTo(TrainRoute)` with `saveState`/`restoreState` means Train → Progress → You → back
  * lands on Train, and each tab keeps its own stack and scroll position. `launchSingleTop`
  * stops a second tap on the current tab stacking a duplicate.
  */
 private fun NavHostController.toBarDestination(dest: BarDestination) {
     val route: Any = when (dest) {
         BarDestination.Train -> TrainRoute
-        BarDestination.History -> HistoryRoute
         BarDestination.Progress -> ProgressRoute
+        BarDestination.You -> YouRoute
     }
     navigate(route) {
         // TrainRoute, not the graph's start: after onboarding the start destination is gone.

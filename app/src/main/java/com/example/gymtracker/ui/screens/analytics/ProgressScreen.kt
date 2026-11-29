@@ -7,15 +7,10 @@ import com.example.gymtracker.ui.theme.Rich
 import com.example.gymtracker.ui.components.StatTile
 import com.composables.icons.lucide.Weight
 import com.composables.icons.lucide.Target
-import com.composables.icons.lucide.Flame
 import com.composables.icons.lucide.Activity
-import com.example.gymtracker.ui.theme.meshGradient
-import com.example.gymtracker.ui.theme.dotTexture
 import com.example.gymtracker.ui.theme.Radius
 import com.example.gymtracker.ui.components.atoms.staggerIn
-import com.example.gymtracker.ui.components.atoms.cardColor
 import com.example.gymtracker.ui.components.atoms.AppOutlinedButton
-import com.example.gymtracker.ui.components.atoms.AnimatedCount
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +20,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import com.composables.icons.lucide.BookOpen
+import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.Lucide
 import com.example.gymtracker.ui.navigation.bottomBarClearance
 import androidx.compose.foundation.layout.width
@@ -83,6 +79,10 @@ import com.example.gymtracker.ui.format.plural
 import com.example.gymtracker.ui.theme.AppText
 import com.example.gymtracker.ui.theme.Effort
 import com.example.gymtracker.ui.theme.Spacing
+import com.composables.icons.lucide.History
+import com.example.gymtracker.domain.DateUtil
+import com.example.gymtracker.ui.screens.history.dayLabel
+import com.example.gymtracker.ui.screens.history.SessionRow
 import com.example.gymtracker.data.kgToDisplay
 import com.example.gymtracker.ui.components.atoms.pressable
 import com.example.gymtracker.ui.format.formatWeightNumber
@@ -102,12 +102,20 @@ private const val MAX_NEGLECTED = 5
 
 /**
  * Progress (was Analytics). The range selector and period pager are
- * pinned and drive every section. Lifts come first — "am I getting stronger?" is asked per lift
- * (house rule 0) — then volume, muscles and consistency. A bar screen: its Scaffold adds no bar height or nav inset (the
+ * pinned and drive every section. The streak opens it (this week, whatever the period); then
+ * Lifts — "am I getting stronger?" is asked per lift (house rule 0) — volume, muscles and
+ * consistency. History closes the page: the newest
+ * sessions, whatever the period, and the way into the full History page. A bar screen: its Scaffold adds no bar height or nav inset (the
  * NavHost consumed them) and there is no FAB.
  */
 @Composable
-fun ProgressScreen(onOpenExercises: () -> Unit, onOpenExercise: (Long) -> Unit, modifier: Modifier = Modifier) {
+fun ProgressScreen(
+    onOpenExercises: () -> Unit,
+    onOpenExercise: (Long) -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenSession: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val container = LocalAppContainer.current
     val vm: ProgressViewModel = viewModel(
         factory = AppViewModelFactory(
@@ -117,6 +125,7 @@ fun ProgressScreen(onOpenExercises: () -> Unit, onOpenExercise: (Long) -> Unit, 
     val selection by vm.selection.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val canGoPrevious by vm.canGoPrevious.collectAsStateWithLifecycle()
+    val recent by vm.recent.collectAsStateWithLifecycle()
     val unit by container.prefs.weightUnit.collectAsStateWithLifecycle(initialValue = WeightUnit.Kg)
     var drilled by remember { mutableStateOf<Muscle?>(null) }
 
@@ -152,6 +161,7 @@ fun ProgressScreen(onOpenExercises: () -> Unit, onOpenExercise: (Long) -> Unit, 
                     .padding(top = Spacing.m, bottom = bottomBarClearance()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.section),
             ) {
+                StreakTile(week = s.streak, modifier = Modifier.staggerIn(0))
                 LiftsSection(s, unit, onOpenExercise, onOpenExercises, Modifier.staggerIn(0))
                 VolumeSection(s, unit, onMetric = vm::setMetric, modifier = Modifier.staggerIn(1))
                 MusclesSection(
@@ -161,9 +171,9 @@ fun ProgressScreen(onOpenExercises: () -> Unit, onOpenExercise: (Long) -> Unit, 
                     // Tapping the selected muscle again clears it (and closes its sheet).
                     onMuscle = { drilled = if (drilled == it) null else it },
                 )
-                ConsistencyHero(s, Modifier.staggerIn(3))
                 ProgressTiles(s, unit, Modifier.staggerIn(3))
                 CalendarSection(s, Modifier.staggerIn(4))
+                recent?.let { HistorySection(it, unit, onOpenSession, onOpenHistory, Modifier.staggerIn(5)) }
             }
         }
     }
@@ -178,48 +188,7 @@ fun ProgressScreen(onOpenExercises: () -> Unit, onOpenExercise: (Long) -> Unit, 
     }
 }
 
-/**
- * Training days on Foodprint's soft gradient hero: the count as one big counting number and the
- * weekly target as a chip. The other figures sit in [ProgressTiles] under it.
- */
-@Composable
-private fun ConsistencyHero(s: ProgressState, modifier: Modifier = Modifier) {
-    val c = s.consistency
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Radius.lg + 4.dp))
-            .meshGradient(animate = false)
-            .dotTexture(color = scheme.onSurface.copy(alpha = 0.10f))
-            .padding(20.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Training days", style = AppText.eyebrow, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            Text(
-                "Target ${c.target} a week",
-                style = AppText.label,
-                color = scheme.onSurface,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(Radius.pill))
-                    .background(cardColor().copy(alpha = 0.75f))
-                    .padding(horizontal = Spacing.m, vertical = 6.dp),
-            )
-        }
-        Spacer(Modifier.height(Spacing.xs))
-        Row(verticalAlignment = Alignment.Bottom) {
-            AnimatedCount(value = c.trainingDays, style = AppText.numberXXL, color = scheme.onSurface)
-            Text(
-                " ${plural(c.trainingDays, "day")}",
-                style = AppText.titleM,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-        }
-    }
-}
-
-/** The period's figures as bento tiles: weeks on target, best run, volume and muscles trained. */
+/** The period's figures as bento tiles: weeks on target, training days, volume and muscles trained. */
 @Composable
 private fun ProgressTiles(s: ProgressState, unit: WeightUnit, modifier: Modifier = Modifier) {
     val c = s.consistency
@@ -227,17 +196,18 @@ private fun ProgressTiles(s: ProgressState, unit: WeightUnit, modifier: Modifier
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.section)) {
             StatTile(
-                Rich.Sessions, Lucide.Target, "On target",
+                Rich.Streak, Lucide.Target, "On target",
                 if (c.onTarget.of == 0) EM_DASH else "${c.onTarget.met}",
                 Modifier.weight(1f).fillMaxHeight(),
                 unit = if (c.onTarget.of == 0) "" else "of ${c.onTarget.of} wk",
                 fraction = if (c.onTarget.of == 0) null else c.onTarget.met.toFloat() / c.onTarget.of,
             )
+            // Training days in the period; the best run is on the streak tile above.
             StatTile(
-                Rich.Streak, Lucide.Flame, "Best run",
-                if (c.bestRun == 0) EM_DASH else "${c.bestRun}",
+                Rich.Sessions, Lucide.CalendarCheck, "Training days",
+                "${c.trainingDays}",
                 Modifier.weight(1f).fillMaxHeight(),
-                unit = if (c.bestRun == 0) "" else plural(c.bestRun, "week"),
+                unit = plural(c.trainingDays, "day"),
             )
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.section)) {
@@ -612,6 +582,37 @@ private fun LiftsSection(
         }
         Spacer(Modifier.height(Spacing.xs))
         AppTextButton("All exercises", onClick = onOpenExercises, icon = Lucide.BookOpen, color = scheme.onSurfaceVariant)
+    }
+}
+
+/** The newest sessions, each opening its detail, and "All sessions" for the History page. */
+@Composable
+private fun HistorySection(
+    recent: RecentSessions,
+    unit: WeightUnit,
+    onOpenSession: (Long) -> Unit,
+    onOpenHistory: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val today = DateUtil.todayEpochDay()
+    Section(
+        title = "History",
+        modifier = modifier,
+        trailing = {
+            Text("${grouped(recent.total)} ${plural(recent.total, "session")}", style = AppText.bodyS, color = scheme.onSurfaceVariant)
+        },
+    ) {
+        if (recent.rows.isEmpty()) {
+            Text("Finished workouts land here.", style = AppText.body, color = scheme.onSurfaceVariant)
+            return@Section
+        }
+        recent.rows.forEachIndexed { i, row ->
+            if (i > 0) AppDivider()
+            SessionRow(row = row, dayLabel = dayLabel(row.dateEpochDay, today), unit = unit, onClick = { onOpenSession(row.sessionId) })
+        }
+        Spacer(Modifier.height(Spacing.s))
+        AppOutlinedButton("All sessions", onClick = onOpenHistory, icon = Lucide.History, modifier = Modifier.fillMaxWidth())
     }
 }
 

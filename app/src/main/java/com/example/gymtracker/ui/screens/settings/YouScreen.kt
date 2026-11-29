@@ -81,6 +81,7 @@ import com.example.gymtracker.ui.components.atoms.Stepper
 import com.example.gymtracker.ui.components.atoms.cardColor
 import com.example.gymtracker.ui.components.atoms.pressable
 import com.example.gymtracker.ui.components.atoms.staggerIn
+import com.example.gymtracker.ui.navigation.bottomBarClearance
 import com.example.gymtracker.ui.format.EM_DASH
 import com.example.gymtracker.ui.format.NBSP
 import com.example.gymtracker.ui.format.formatClock
@@ -104,14 +105,12 @@ private val RestPresets: List<Int?> = listOf(60, 90, 120, 180)
 private enum class YouSheet { WeeklyTarget, DefaultRest, Appearance, Name }
 
 /**
- * You — a page behind the person button on Train, not a tab: you come here rarely (house rule 0). A
- * gradient profile card with all-time figures, then the settings as icon rows that show their
+ * You — the third tab: a gradient profile card with all-time figures, then the settings as icon rows that show their
  * current value and open a sheet (short) or a page (long).
  */
 @Composable
 fun YouScreen(
     viewModel: SettingsViewModel,
-    onBack: () -> Unit,
     onOpenData: () -> Unit,
     onOpenExercises: () -> Unit,
     onOpenTemplates: () -> Unit,
@@ -122,17 +121,16 @@ fun YouScreen(
     val context = LocalContext.current
     val version = remember(context) { appVersion(context) }
 
-    // Opaque: a pushed page slides over Train, and without its own background Train shows through
-    // it for the whole slide (it was a tab, which fades, until You moved behind a button on Train).
+    // Opaque, so no screen ever shows through it mid-transition.
     Column(Modifier.fillMaxSize().background(scheme.background)) {
-        AppTopBar("You", onBack = onBack)
+        AppTopBar("You")
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = Spacing.gutter,
                 end = Spacing.gutter,
                 top = Spacing.s,
-                bottom = Spacing.xxl,
+                bottom = bottomBarClearance(),
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
@@ -425,7 +423,7 @@ private fun AppearanceSheet(mode: ThemeMode, onSelect: (ThemeMode) -> Unit, onDi
         }
         Spacer(Modifier.height(Spacing.m))
         Text(
-            "Light is the default. \"Match system\" follows your phone's dark-mode setting.",
+            "Match system, the default, follows your phone's dark-mode setting.",
             style = AppText.bodyS,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

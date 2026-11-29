@@ -53,15 +53,15 @@ import com.composables.icons.lucide.Dumbbell
 import com.composables.icons.lucide.Flame
 import com.composables.icons.lucide.LayoutTemplate
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.UserRound
+import com.example.gymtracker.ui.components.atoms.RoundIconButton
 import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.UserRound
 import com.example.gymtracker.data.WeightUnit
 import com.example.gymtracker.ui.components.Sparkline
 import com.example.gymtracker.ui.components.atoms.AppButton
 import com.example.gymtracker.ui.components.atoms.AppCard
 import com.example.gymtracker.ui.components.atoms.AppTextButton
-import com.example.gymtracker.ui.components.atoms.RoundIconButton
 import com.example.gymtracker.ui.components.atoms.AppDivider
 import com.example.gymtracker.ui.components.atoms.AppOutlinedButton
 import com.example.gymtracker.ui.components.atoms.AnimatedCount
@@ -97,8 +97,8 @@ import kotlinx.coroutines.delay
 private val DAY_INITIALS = listOf("M", "T", "W", "T", "F", "S", "S")
 
 /**
- * The page title and today's date on the left; on the right the round person button to You, the
- * same button Foodprint's Today header uses.
+ * The page title with today's date over it; on the right the round person button to the You tab,
+ * the same button Foodprint's Today header uses.
  */
 @Composable
 fun TrainHeader(onYou: () -> Unit, modifier: Modifier = Modifier) {

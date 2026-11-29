@@ -8,8 +8,8 @@ import androidx.compose.ui.graphics.Color
  * The palette — "iron and ember": a calm canvas and white cards from the shared system, with
  * Lift Up's own steel-and-ember hero and an ember accent (house rule 0).
  *
- * Two tables, light and dark, following the system setting. Light is the
- * default reading: a cool off-white canvas with white cards, ink-black actions
+ * Two tables, light and dark, chosen by You → Appearance (Match system by
+ * default). Light: a cool off-white canvas with white cards, ink-black actions
  * and a steel-to-ember gradient behind the hero figures. Dark keeps the same roles
  * on a near-black canvas.
  *

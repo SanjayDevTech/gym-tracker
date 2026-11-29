@@ -31,7 +31,7 @@ data class SettingsState(
     val volumeMetric: VolumeMetric = VolumeMetric.Sets,
     val weeklyTargetSessions: Int = WeeklyTarget.DEFAULT_TARGET,
     val defaultRestSeconds: Int = DEFAULT_REST_SECONDS,
-    val themeMode: ThemeMode = ThemeMode.Light,
+    val themeMode: ThemeMode = ThemeMode.System,
     val name: String = "",
     val lifetime: Lifetime = Lifetime(),
 )

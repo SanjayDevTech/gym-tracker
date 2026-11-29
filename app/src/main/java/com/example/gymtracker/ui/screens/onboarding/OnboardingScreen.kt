@@ -53,14 +53,13 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Ban
-import com.composables.icons.lucide.ChartNoAxesColumn
 import com.composables.icons.lucide.CloudUpload
 import com.composables.icons.lucide.Dumbbell
 import com.composables.icons.lucide.Flame
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.PersonStanding
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Smartphone
-import com.composables.icons.lucide.Timer
 import com.composables.icons.lucide.WifiOff
 import com.example.gymtracker.data.Muscle
 import com.example.gymtracker.data.WeightUnit
@@ -258,6 +257,11 @@ fun OnboardingScreen(onDone: () -> Unit) {
 
 // ───────────────────────── Intro pages ─────────────────────────
 
+/*
+ * Hues on the intro pages pair up, so the art and the points read as one: on the welcome page
+ * each point has the same hue and icon as its tile in the art (logging is Sessions, the body map
+ * Muscles, the habit Streak); on the privacy page everything takes the shield's seafoam.
+ */
 @Composable
 private fun WelcomePage() {
     IntroPage(
@@ -265,8 +269,8 @@ private fun WelcomePage() {
         title = "Train well.\nSee it clearly.",
         subtitle = "A training log that shows what your weeks really add up to.",
         points = listOf(
-            IntroPoint(Lucide.Dumbbell, Rich.Volume, "Log in a tap", "Plans, a live set table and a rest timer that starts itself."),
-            IntroPoint(Lucide.ChartNoAxesColumn, Rich.Muscles, "See every muscle", "A body map lights up what you trained this week, front and back."),
+            IntroPoint(Lucide.Dumbbell, Rich.Sessions, "Log in a tap", "Plans, a live set table and a rest timer that starts itself."),
+            IntroPoint(Lucide.PersonStanding, Rich.Muscles, "See every muscle", "A body map lights up what you trained this week, front and back."),
             IntroPoint(Lucide.Flame, Rich.Streak, "Build the habit", "A weekly target, a streak of weeks on it, and records as you set them."),
         ),
     )
@@ -279,9 +283,9 @@ private fun PrivacyPage() {
         title = "Private by design.",
         subtitle = "Your training lives on this phone. There is no account to make.",
         points = listOf(
-            IntroPoint(Lucide.Smartphone, Rich.Rest, "Stays on your phone", "Plans, sessions and records are stored only on this device. No ads, no analytics."),
-            IntroPoint(Lucide.WifiOff, Rich.Sets, "Works offline", "Nothing in Lift Up needs the internet, in the gym or anywhere else."),
-            IntroPoint(Lucide.CloudUpload, Rich.Sessions, "Your backups, your call", "Export plans or a full backup as readable JSON, whenever you choose."),
+            IntroPoint(Lucide.Smartphone, Rich.Body, "Stays on your phone", "Plans, sessions and records are stored only on this device. No ads, no analytics."),
+            IntroPoint(Lucide.WifiOff, Rich.Body, "Works offline", "Nothing in Lift Up needs the internet, in the gym or anywhere else."),
+            IntroPoint(Lucide.CloudUpload, Rich.Body, "Your backups, your call", "Export plans or a full backup as readable JSON, whenever you choose."),
         ),
     )
 }
@@ -359,14 +363,14 @@ private fun WelcomeArt() {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             val a = floatOffset(0f)
             MiniTile(Rich.Muscles, Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationY = a * 6.dp.toPx() }) {
-                MiniHead(Lucide.Dumbbell, "This week", Rich.Muscles)
+                MiniHead(Lucide.PersonStanding, "This week", Rich.Muscles)
                 Spacer(Modifier.height(Spacing.s))
                 BodyDiagram(BodyView.Front, fills, Modifier.weight(1f).align(Alignment.CenterHorizontally))
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 val b = floatOffset(0.33f)
                 MiniTile(Rich.Sessions, Modifier.weight(1f).fillMaxWidth().graphicsLayer { translationY = b * 5.dp.toPx() }) {
-                    MiniHead(Lucide.Timer, "Sessions", Rich.Sessions)
+                    MiniHead(Lucide.Dumbbell, "Sessions", Rich.Sessions)
                     Spacer(Modifier.weight(1f))
                     Text("3 of 4", style = AppText.numberM, color = MaterialTheme.colorScheme.onSurface)
                 }

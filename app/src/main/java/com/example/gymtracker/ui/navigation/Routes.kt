@@ -4,7 +4,7 @@ import androidx.annotation.Keep
 import kotlinx.serialization.Serializable
 
 /*
- * Every destination. The three bar destinations ([TrainRoute], [HistoryRoute], [ProgressRoute]) are
+ * Every destination. The three bar destinations ([TrainRoute], [ProgressRoute], [YouRoute]) are
  * peers; everything else is a leaf page that pushes onto whichever tab is current and hides the
  * bar. [OnboardingRoute] is the whole graph until the first run finishes.
  */
@@ -13,17 +13,17 @@ import kotlinx.serialization.Serializable
 
 // ---- Bottom-bar destinations ----------------------------------------------
 
-/** Start destination: the live workout, Up next, the week, and the plans. */
+/** Start destination: the live workout, Up next, the week, the plans, the streak and rhythm. */
 @Serializable object TrainRoute
-/** The streak and rhythm, then every session by training week. */
-@Serializable object HistoryRoute
-/** Lifts, volume, muscles and consistency over any period. */
+/** Lifts, volume, muscles and consistency over any period, and the latest sessions. */
 @Serializable object ProgressRoute
+/** The profile card, then settings, library and data. */
+@Serializable object YouRoute
 
 // ---- Leaf pages ------------------------------------------------------------
 
-/** You: the profile card, then settings, library and data — from the person button on Train. */
-@Serializable object YouRoute
+/** Every session by training week — from Progress's History section. */
+@Serializable object HistoryRoute
 /** Plans & backup, from You. */
 @Serializable object DataRoute
 

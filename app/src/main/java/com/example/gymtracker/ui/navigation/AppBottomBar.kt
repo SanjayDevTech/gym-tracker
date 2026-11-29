@@ -53,7 +53,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.composables.icons.lucide.ChartNoAxesColumn
 import com.composables.icons.lucide.Dumbbell
-import com.composables.icons.lucide.History
+import com.composables.icons.lucide.UserRound
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Zap
@@ -65,25 +65,25 @@ import com.example.gymtracker.ui.theme.Radius
 import com.example.gymtracker.ui.theme.Spacing
 
 /**
- * The three tab destinations, named for the gym's jobs (house rule 0). Starting a workout is an
- * *action*, not a place, so it is the round lightning button beside the bar rather than a fourth tab; settings
- * are rare, so they live on the You page behind Train's person button rather than a tab.
+ * The three tab destinations. Starting a workout is an *action*, not a place, so it is the round
+ * lightning button beside the bar rather than a fourth tab. History is a page under Progress,
+ * and its streak and rhythm close Train.
  */
 enum class BarDestination(
     val label: String,
     val icon: ImageVector,
 ) {
     Train("Train", Lucide.Dumbbell),
-    History("History", Lucide.History),
     Progress("Progress", Lucide.ChartNoAxesColumn),
+    You("You", Lucide.UserRound),
 }
 
 /** Whether [this] destination is (or sits under) one of the three bar tabs. */
 fun NavDestination?.barDestination(): BarDestination? = when {
     this == null -> null
     hierarchy.any { it.hasRoute(TrainRoute::class) } -> BarDestination.Train
-    hierarchy.any { it.hasRoute(HistoryRoute::class) } -> BarDestination.History
     hierarchy.any { it.hasRoute(ProgressRoute::class) } -> BarDestination.Progress
+    hierarchy.any { it.hasRoute(YouRoute::class) } -> BarDestination.You
     else -> null
 }
 

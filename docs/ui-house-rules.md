@@ -7,7 +7,7 @@ dark iron card for a running workout. Dark mode keeps the same roles.
 
 Train (`ui/screens/train/`) is the reference implementation. Match it.
 
-Light is the default; You → Appearance offers Light, Dark and Match system.
+Match system is the default; You → Appearance offers Light, Dark and Match system.
 
 ## 0. Lift Up's own intentions
 
@@ -35,24 +35,25 @@ contradict this one.
 
 **Layout** (taken from the pre-revamp structure, in the new look)
 
-- **Tabs: Train · History · Progress.** Settings are rare, so they live on the
-  You page, opened from the round person button on Train — not a tab.
+- **Tabs: Train · Progress · You.** History is a page under Progress, not a
+  tab.
 - **Lightning button beside the bar**: tap starts a **Quick log** at once; while a workout is
   running it resumes it instead. Long-press opens the plan chooser.
-- **Train** (the start screen), top to bottom: header `Train` + the person button · live card
+- **Train** (the start screen), top to bottom: header `Train` + the round
+  person button (switches to the You tab, as on Foodprint's Today) · live card
   (only while running) · **Up next** — the plan after the one you last trained,
   in list order, with a full-width Start · the week hero · plans, each with its
   own Start · `New plan`, `Templates` and `Reorder` as text buttons at the
   list's foot. The plan list's order is the rotation; Reorder plans (drag)
-  changes it.
-  Nothing else: no muscle map, heatmap, greeting or quote.
-- **History** (tab): the streak and the training-rhythm heatmap on top, then
-  sessions by training week.
-- **Progress** (tab): **Lifts first** — the period's most-trained exercises with
-  their best e1RM and change — then volume, muscles, calendar. `All exercises`
-  opens the library.
-- **You** (page, from the person button): profile card, training settings,
-  Plans & backup, Exercises, Plan templates, appearance and haptics.
+  changes it. No muscle map, heatmap, greeting or quote.
+- **Progress** (tab): the **streak** (this week, whatever the period), then
+  **Lifts** — the period's most-trained exercises with their best e1RM and
+  change — then volume, muscles, the stat tiles (on target, training days,
+  volume, muscles trained), calendar, and
+  **History**: the three newest sessions and `All sessions`, which opens the
+  History page (sessions by training week). `All exercises` opens the library.
+- **You** (tab): profile card, training settings, Plans & backup, Exercises,
+  Plan templates, appearance and haptics.
 
 ## 1. Cards on a canvas
 
@@ -108,18 +109,19 @@ downloadable fonts (`ui/theme/Type.kt`), so they cost the APK nothing. No
 - **Hero gradient**: `Modifier.meshGradient()` + `dotTexture()` — the
   steel-to-ember field behind a screen's one hero (Train's week, the profile card,
   onboarding art). It takes a `parallax` scroll offset. At most one per screen.
-- **Concept tiles**: `Rich.*` come in three families only — **ember** for what
-  you earn (Records, Streak), **green** for done and on target (Sessions),
-  **steel** for plain measures (Volume, Duration, Sets, Rest, Body, Muscles).
-  Each has a soft `brush` and a deep `ink`. Don't add a hue for a new concept;
-  pick the family that says what it means.
+- **Concept tiles**: `Rich.*`, one hue per thing we measure — Volume, Records,
+  Duration, Sets, Sessions, Rest, Body, Muscles, Streak. The hues are the
+  original pastels at about half their saturation: quiet colour, not candy.
+  Each has a soft `brush` and a deep `ink` at 5:1 or better on it. A concept
+  keeps its hue everywhere (the onboarding art included); colour goes on the
+  **details, not the background**.
 - **Live-workout card**: `LiveCardBrush` inside `DarkIsland { }` — iron with an
   ember glow, dark in both themes, so a running workout outranks everything
   on Train. `DarkIsland` gives its content the dark scheme's text and inks.
 - **Dot texture**: `Modifier.dotTexture()` — only on gradient surfaces (the
   hero, the streak tile, onboarding art); it fades across the card.
-- **Icon discs** (`Pastel.*`, `PastelIcon`) are all steel with an ink icon: the
-  icon names the row, colour is saved for meaning.
+- **Icon discs** (`Pastel.*`, `PastelIcon`) use the same muted hues, for small
+  icon discs only.
 - Small controls on any background: `softFill()` — it picks grey on white and
   white on grey so chips, steppers and toggle tracks always contrast.
 
@@ -154,7 +156,7 @@ on grey — never hard-code a control's fill.
 
 ## 6. Navigation
 
-- Three tabs — Train, History, Progress — in a floating **frosted-glass** pill
+- Three tabs — Train, Progress, You — in a floating **frosted-glass** pill
   bar (Haze backdrop blur), with a round ink lightning button beside it: tap starts a quick
   log (or resumes the one running), long-press picks a plan. The selected tab
   is an ink capsule that grows to show its label.

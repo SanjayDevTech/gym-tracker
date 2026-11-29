@@ -33,8 +33,6 @@ import com.example.gymtracker.ui.components.atoms.AppTopBar
 import com.example.gymtracker.ui.components.atoms.EmptyState
 import com.example.gymtracker.ui.components.atoms.Eyebrow
 import com.example.gymtracker.ui.components.atoms.Section
-import com.example.gymtracker.ui.components.atoms.staggerIn
-import com.example.gymtracker.ui.navigation.bottomBarClearance
 import com.example.gymtracker.ui.format.formatDuration
 import com.example.gymtracker.ui.format.formatVolume
 import com.example.gymtracker.ui.format.plural
@@ -47,12 +45,12 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * History — a tab again, as before the revamp. The streak and the training-rhythm heatmap on top,
- * then sessions by ISO week: a card per week with its session count, one row per session (day
- * eyebrow · plan name · meta · trailing set count). Pads its list by [bottomBarClearance].
+ * History — a page under Progress ("All sessions"). Sessions by ISO week: a card per week with its
+ * session count, one row per session (day eyebrow · plan name · meta · trailing set count). The
+ * streak and the training rhythm live at the foot of Train.
  */
 @Composable
-fun HistoryScreen(onOpenSession: (Long) -> Unit) {
+fun HistoryScreen(onBack: () -> Unit, onOpenSession: (Long) -> Unit) {
     val container = LocalAppContainer.current
     val vm: HistoryViewModel = viewModel(
         factory = AppViewModelFactory(
@@ -64,7 +62,7 @@ fun HistoryScreen(onOpenSession: (Long) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = { AppTopBar(title = "History") },
+        topBar = { AppTopBar(title = "History", onBack = onBack) },
         modifier = Modifier.fillMaxSize(),
     ) { padding ->
         // Loading: top bar only until the first emission.
@@ -84,12 +82,10 @@ fun HistoryScreen(onOpenSession: (Long) -> Unit) {
                 start = Spacing.gutter,
                 end = Spacing.gutter,
                 top = Spacing.s,
-                bottom = bottomBarClearance(),
+                bottom = Spacing.xxl,
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
-            item(key = "streak") { StreakTile(week = s.week, modifier = Modifier.staggerIn(0)) }
-            item(key = "rhythm") { RhythmHeatmap(start = s.heatStart, sets = s.heatSets, modifier = Modifier.staggerIn(1)) }
             // One card per ISO week, newest first.
             s.weeks.forEach { week ->
                 item(key = "week-${week.weekStartEpochDay}", contentType = "week") {
@@ -119,7 +115,7 @@ fun HistoryScreen(onOpenSession: (Long) -> Unit) {
 }
 
 @Composable
-private fun SessionRow(
+internal fun SessionRow(
     row: HistoryRow,
     dayLabel: String?,
     unit: WeightUnit,
@@ -188,7 +184,7 @@ private fun weekLabel(weekStart: Long, today: Long): String {
 }
 
 /** `Today`, `Yesterday`, else `Sunday 21`. */
-private fun dayLabel(epochDay: Long, today: Long): String = when (today - epochDay) {
+internal fun dayLabel(epochDay: Long, today: Long): String = when (today - epochDay) {
     0L -> "Today"
     1L -> "Yesterday"
     else -> LocalDate.ofEpochDay(epochDay).format(fmt("EEEE d"))

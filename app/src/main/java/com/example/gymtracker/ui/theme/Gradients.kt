@@ -86,25 +86,43 @@ fun Modifier.meshGradient(
     }
 }
 
-private val SteelLight = Triple(Color(0xFFEDF0F4), Color(0xFFE2E6EC), Color(0xFF3D4452))
-private val SteelDark = Triple(Color(0xFF20242B), Color(0xFF262B33), Color(0xFFC5CCD8))
-
 /**
- * Icon-disc colours. Iron and ember spends colour only where it means something (house rule 0,
- * "colour is earned"), so every disc is the same steel with an ink icon: the icon names the row,
- * the colour doesn't. The hue names stay so call sites don't churn; they no longer differ.
+ * Icon-disc colours: the rainbow kept, turned down. Each hue is the original pastel with about half
+ * its saturation, so a screen of discs reads as quiet colour rather than candy. Each has a light
+ * and a dark reading: a two-stop gradient and an "ink" for the icon, at 5:1 or better on its disc.
  */
 enum class Pastel(
     private val light: Triple<Color, Color, Color>,
     private val dark: Triple<Color, Color, Color>,
 ) {
-    Peach(SteelLight, SteelDark),
-    Rose(SteelLight, SteelDark),
-    Lavender(SteelLight, SteelDark),
-    Mint(SteelLight, SteelDark),
-    Sky(SteelLight, SteelDark),
-    Teal(SteelLight, SteelDark),
-    Sand(SteelLight, SteelDark);
+    Peach(
+        Triple(Color(0xFFF2E9DC), Color(0xFFE9D6C4), Color(0xFF774F1A)),
+        Triple(Color(0xFF31291D), Color(0xFF3F3023), Color(0xFFF0D1A9)),
+    ),
+    Rose(
+        Triple(Color(0xFFF5E7E4), Color(0xFFF0D8DF), Color(0xFF8F4339)),
+        Triple(Color(0xFF352322), Color(0xFF3E292F), Color(0xFFF2C0B5)),
+    ),
+    Lavender(
+        Triple(Color(0xFFF0EDF8), Color(0xFFE1DCF2), Color(0xFF5B4EA5)),
+        Triple(Color(0xFF2D2A3D), Color(0xFF3A354F), Color(0xFFD2C9F5)),
+    ),
+    Mint(
+        Triple(Color(0xFFE6EFE9), Color(0xFFD3E4DA), Color(0xFF286244)),
+        Triple(Color(0xFF1B2A21), Color(0xFF213328), Color(0xFFB0E1C3)),
+    ),
+    Sky(
+        Triple(Color(0xFFE6EEF6), Color(0xFFD6E2F0), Color(0xFF2F5F90)),
+        Triple(Color(0xFF1E2A36), Color(0xFF243241), Color(0xFFB6D3F2)),
+    ),
+    Teal(
+        Triple(Color(0xFFDFECEA), Color(0xFFCDDFDC), Color(0xFF1D5D56)),
+        Triple(Color(0xFF192A28), Color(0xFF1E3330), Color(0xFFA9DBD4)),
+    ),
+    Sand(
+        Triple(Color(0xFFEFEDEA), Color(0xFFE4E1DB), Color(0xFF655949)),
+        Triple(Color(0xFF242321), Color(0xFF2C2A27), Color(0xFFDDD4C7)),
+    );
 
     private val tone: Triple<Color, Color, Color>
         @Composable get() = if (AppTheme.extras.isDark) dark else light
@@ -153,25 +171,11 @@ fun Modifier.dotTexture(
     }
 }
 
-private val STEEL = listOf(0xFFEDF0F4, 0xFFE2E6EC, 0xFFEAEDF2)
-private const val STEEL_INK = 0xFF3D4452
-private val STEEL_D = listOf(0xFF20242B, 0xFF262B33, 0xFF23272F)
-private const val STEEL_INK_D = 0xFFC5CCD8
-private val EMBER = listOf(0xFFFFEADD, 0xFFFFDCC8, 0xFFFFE8D6)
-private const val EMBER_INK = 0xFFA8380A
-private val EMBER_D = listOf(0xFF3A1E12, 0xFF45240F, 0xFF3E2214)
-private const val EMBER_INK_D = 0xFFFFB48A
-private val GREEN = listOf(0xFFE4F4EA, 0xFFD3ECDC, 0xFFE2F2E7)
-private const val GREEN_INK = 0xFF166534
-private val GREEN_D = listOf(0xFF15301F, 0xFF1A3B27, 0xFF183424)
-private const val GREEN_INK_D = 0xFF9FE3BD
-
 /**
- * Per-concept tiles, in three families only, so colour carries meaning (house rule 0):
- * **ember** for what you earn (records, streaks), **green** for done and on target (sessions),
- * **steel** for plain measures (volume, time, sets, rest, body, muscles). Each has a light and a
- * dark reading and an [ink] for icons, labels and meters on the tile, at 5:1 or better on its
- * darkest stop. Figures on a tile use the normal `onSurface`.
+ * Soft per-concept tiles — one hue per thing the app measures, desaturated to about half the
+ * original pastel so a screen of them stays calm. Each has a light and a dark reading and an
+ * [ink]: the deep shade of the same hue for icons, labels and meters on the tile, at 5:1 or better
+ * on every stop. Figures on a tile use the normal `onSurface`.
  */
 enum class Rich(
     private val light: List<Long>,
@@ -179,15 +183,24 @@ enum class Rich(
     private val dark: List<Long>,
     private val darkInk: Long,
 ) {
-    Volume(STEEL, STEEL_INK, STEEL_D, STEEL_INK_D),
-    Records(EMBER, EMBER_INK, EMBER_D, EMBER_INK_D),
-    Duration(STEEL, STEEL_INK, STEEL_D, STEEL_INK_D),
-    Sets(STEEL, STEEL_INK, STEEL_D, STEEL_INK_D),
-    Sessions(GREEN, GREEN_INK, GREEN_D, GREEN_INK_D),
-    Rest(STEEL, STEEL_INK, STEEL_D, STEEL_INK_D),
-    Body(STEEL, STEEL_INK, STEEL_D, STEEL_INK_D),
-    Muscles(STEEL, STEEL_INK, STEEL_D, STEEL_INK_D),
-    Streak(EMBER, EMBER_INK, EMBER_D, EMBER_INK_D);
+    /** Volume — clay. */
+    Volume(listOf(0xFFF5EAE4, 0xFFEFDCD6, 0xFFF2E8DC), 0xFF944432, listOf(0xFF322420, 0xFF3D2A25, 0xFF352A20), 0xFFF0BDAD),
+    /** Records and PRs — rose. */
+    Records(listOf(0xFFF5EBEF, 0xFFEDDBE3, 0xFFF6E6EB), 0xFF89325E, listOf(0xFF34212A, 0xFF3D2937, 0xFF36242C), 0xFFE9B4CC),
+    /** Time — wheat. */
+    Duration(listOf(0xFFF5EFE4, 0xFFEBDFCC, 0xFFF1E9D9), 0xFF7B521E, listOf(0xFF31291B, 0xFF3B3124, 0xFF332C1E), 0xFFE4C38D),
+    /** Sets — lavender. */
+    Sets(listOf(0xFFF2F0F9, 0xFFE6E2F4, 0xFFEFECF8), 0xFF594CA5, listOf(0xFF2A2838, 0xFF343147, 0xFF2F2B3E), 0xFFCCC3F4),
+    /** Sessions and consistency — sage. */
+    Sessions(listOf(0xFFE9F1EC, 0xFFD8E6DE, 0xFFE9F0EA), 0xFF276246, listOf(0xFF1B2A21, 0xFF213429, 0xFF1E2E25), 0xFFA9D9BE),
+    /** Rest — mist blue. */
+    Rest(listOf(0xFFEBF1F7, 0xFFDCE6F2, 0xFFE9F0F6), 0xFF335F96, listOf(0xFF1F2B38, 0xFF273445, 0xFF222F3D), 0xFFB3CFF2),
+    /** Body and exercises — seafoam. */
+    Body(listOf(0xFFE4EEEC, 0xFFD3E2E0, 0xFFE5EEEC), 0xFF1C5D57, listOf(0xFF192928, 0xFF1E3330, 0xFF1B2E2B), 0xFFA1D7CE),
+    /** Muscles — lilac through rose to sand. */
+    Muscles(listOf(0xFFF2EEF9, 0xFFF7EAF1, 0xFFF6EEE8), 0xFF723C80, listOf(0xFF2D2537, 0xFF342532, 0xFF352C27), 0xFFDFBEE9),
+    /** Streaks — apricot. */
+    Streak(listOf(0xFFF5EBE4, 0xFFF0DED6, 0xFFEFE8D6), 0xFF8E482D, listOf(0xFF33241E, 0xFF3D2A23, 0xFF372F23), 0xFFEFBDA4);
 
     val brush: Brush
         @Composable get() = Brush.linearGradient((if (AppTheme.extras.isDark) dark else light).map { Color(it) })

@@ -35,7 +35,7 @@ class PreferencesStore(private val context: Context) {
         val UserName = stringPreferencesKey("user_name")
     }
 
-    /** Light / Dark / Match system (You → Appearance). Light for a new install, as in Foodprint. */
+    /** Light / Dark / Match system (You → Appearance). Match system until one is chosen. */
     val themeMode: Flow<ThemeMode> = context.dataStore.data
         .map { ThemeMode.fromName(it[Keys.ThemeMode]) }
         .distinctUntilChanged()

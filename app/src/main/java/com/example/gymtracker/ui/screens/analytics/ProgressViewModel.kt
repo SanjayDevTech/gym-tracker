@@ -20,6 +20,10 @@ import com.example.gymtracker.domain.VolumeTrend
 import com.example.gymtracker.domain.WeekVolume
 import com.example.gymtracker.domain.WeeklyTarget
 import com.example.gymtracker.domain.WeeksOnTarget
+import com.example.gymtracker.domain.currentRunOfWeeks
+import com.example.gymtracker.ui.screens.plans.WeekSummary
+import com.example.gymtracker.ui.screens.history.HistoryRow
+import com.example.gymtracker.ui.screens.history.toRow
 import com.example.gymtracker.domain.maxOffset
 import com.example.gymtracker.domain.rangeEpochDays
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +88,9 @@ data class LiftFigure(
     val changeKg: Float?,
 )
 
+/** The newest sessions as History rows, and the total logged. */
+data class RecentSessions(val rows: List<HistoryRow>, val total: Int)
+
 data class ProgressState(
     val selection: PeriodSelection,
     val period: ClosedRange<Long>,
@@ -93,6 +100,8 @@ data class ProgressState(
     val consistency: Consistency,
     val volume: VolumeFigures,
     val muscles: MuscleFigures,
+    /** This week against the target and the run of weeks on it, whatever the period (the streak tile). */
+    val streak: WeekSummary,
     /** The period's most-trained weighted lifts, most working sets first (at most [TOP_LIFTS]). */
     val lifts: List<LiftFigure>,
     internal val periodSessions: List<SessionWithSets>,
@@ -153,6 +162,21 @@ class ProgressViewModel(
     ) { (key, sessions), exercises, allSessions, target, metric ->
         val (sel, today, period) = key
         build(sel, today, period, sessions, exercises, allSessions.map { it.dateEpochDay }, target, metric)
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Progress's History section: the newest sessions and how many there are, whatever the period
+     * (it is the way into the full History page). Null until Room's first emission.
+     */
+    val recent: StateFlow<RecentSessions?> = combine(
+        repository.observeAllSessionsWithSets(),
+        repository.observePlans(),
+    ) { sessions, plans ->
+        // The DAO returns newest first.
+        val names = plans.associate { it.id to it.name }
+        RecentSessions(rows = sessions.take(RECENT_SESSIONS).map { it.toRow(names) }, total = sessions.size)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -223,6 +247,19 @@ class ProgressViewModel(
             neglected = Muscle.entries.filter { it !in sets },
         )
 
+        val thisWeek = WeeklyTarget.weekStart(today)
+        val streak = WeekSummary(
+            sessions = WeeklyTarget.sessionsInWeek(sessionDates, today),
+            target = target,
+            trainedDays = sessionDates.filter { it in thisWeek until thisWeek + 7 }.map { (it - thisWeek).toInt() }.toSet(),
+            todayIndex = (today - thisWeek).toInt(),
+            onTarget = WeeklyTarget.weeksOnTarget(sessionDates, target, today),
+            streakWeeks = WeeklyTarget.currentRunOfWeeks(sessionDates, target, today),
+            bestRunWeeks = consistency.bestRun,
+            // The streak tile reads neither.
+            volumeKg7d = 0.0,
+            sets7d = 0,
+        )
         val exById = exercises.associateBy { it.id }
         val lifts = liftsFor(sessions, period, exById)
 
@@ -234,6 +271,7 @@ class ProgressViewModel(
             consistency = consistency,
             volume = volume,
             muscles = muscles,
+            streak = streak,
             lifts = lifts,
             periodSessions = inPeriod,
             exercisesById = exById,
@@ -271,6 +309,9 @@ class ProgressViewModel(
     companion object {
         /** Lifts listed on Progress. */
         const val TOP_LIFTS = 5
+
+        /** Sessions in Progress's History section. */
+        const val RECENT_SESSIONS = 3
 
         /**
          * Weighted, completed working sets per exercise: the period's best e1RM against the best in
