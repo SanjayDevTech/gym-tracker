@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /**
- * The app theme: light and dark, with the choice made in Settings → Appearance. The structure is
+ * The app theme: light and dark, with the choice made in You → Appearance. The structure is
  * the shared design system's; the palette is Lift Up's own "iron and ember" (see [Color.kt]).
  *
  * Material slots carry the roles stock components read; [AppTheme.extras]

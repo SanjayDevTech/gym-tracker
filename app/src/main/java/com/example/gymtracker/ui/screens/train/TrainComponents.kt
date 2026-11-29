@@ -55,7 +55,7 @@ import com.composables.icons.lucide.LayoutTemplate
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.UserRound
 import com.example.gymtracker.data.WeightUnit
 import com.example.gymtracker.ui.components.Sparkline
 import com.example.gymtracker.ui.components.atoms.AppButton
@@ -89,15 +89,19 @@ import com.example.gymtracker.ui.theme.Rich
 import com.example.gymtracker.ui.theme.LiveCardBrush
 import com.example.gymtracker.ui.theme.DarkIsland
 import com.example.gymtracker.ui.theme.Spacing
+import com.example.gymtracker.ui.theme.Sizes
 import com.example.gymtracker.ui.theme.dotTexture
 import com.example.gymtracker.ui.theme.meshGradient
 import kotlinx.coroutines.delay
 
 private val DAY_INITIALS = listOf("M", "T", "W", "T", "F", "S", "S")
 
-/** The page title and today's date on the left; the gear to Settings on the right. */
+/**
+ * The page title and today's date on the left; on the right the round person button to You, the
+ * same button Foodprint's Today header uses.
+ */
 @Composable
-fun TrainHeader(onSettings: () -> Unit, modifier: Modifier = Modifier) {
+fun TrainHeader(onYou: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val today = remember { java.time.LocalDate.now() }
     val date = remember(today) {
@@ -115,10 +119,9 @@ fun TrainHeader(onSettings: () -> Unit, modifier: Modifier = Modifier) {
             Text(date, style = AppText.bodyS, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("Train", style = AppText.headline, color = scheme.onSurface, maxLines = 1)
         }
-        RoundIconButton(icon = Lucide.Settings, contentDescription = "Settings", onClick = onSettings)
+        RoundIconButton(icon = Lucide.UserRound, contentDescription = "You", onClick = onYou)
     }
 }
-
 
 /**
  * The workout in progress: its name, a live clock, sets done, and Resume — on the dark iron card

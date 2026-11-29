@@ -22,9 +22,9 @@ import kotlinx.serialization.Serializable
 
 // ---- Leaf pages ------------------------------------------------------------
 
-/** Settings, library and data, behind a profile card — from Train's gear. */
-@Serializable object SettingsRoute
-/** Plans & backup, from Settings. */
+/** You: the profile card, then settings, library and data — from the person button on Train. */
+@Serializable object YouRoute
+/** Plans & backup, from You. */
 @Serializable object DataRoute
 
 /** The exercise library, from Progress's top-bar action. */

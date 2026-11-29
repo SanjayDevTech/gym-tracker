@@ -20,7 +20,7 @@ import com.example.gymtracker.ui.theme.AppText
 import com.example.gymtracker.ui.theme.Rich
 import com.example.gymtracker.ui.theme.Spacing
 
-/** The Settings page's sign-off: one big, faint line and a small note under it. */
+/** The You page's sign-off: one big, faint line and a small note under it. */
 @Composable
 fun ClosingQuote(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme

@@ -67,7 +67,7 @@ import com.example.gymtracker.ui.theme.Spacing
 /**
  * The three tab destinations, named for the gym's jobs (house rule 0). Starting a workout is an
  * *action*, not a place, so it is the round lightning button beside the bar rather than a fourth tab; settings
- * are rare, so they are a page behind Train's gear rather than a tab.
+ * are rare, so they live on the You page behind Train's person button rather than a tab.
  */
 enum class BarDestination(
     val label: String,

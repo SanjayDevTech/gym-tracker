@@ -7,7 +7,7 @@ dark iron card for a running workout. Dark mode keeps the same roles.
 
 Train (`ui/screens/train/`) is the reference implementation. Match it.
 
-Light is the default; Settings → Appearance offers Light, Dark and Match system.
+Light is the default; You → Appearance offers Light, Dark and Match system.
 
 ## 0. Lift Up's own intentions
 
@@ -35,11 +35,11 @@ contradict this one.
 
 **Layout** (taken from the pre-revamp structure, in the new look)
 
-- **Tabs: Train · History · Progress.** Settings are rare, so they are a gear on
-  Train that opens a page — not a tab.
+- **Tabs: Train · History · Progress.** Settings are rare, so they live on the
+  You page, opened from the round person button on Train — not a tab.
 - **Lightning button beside the bar**: tap starts a **Quick log** at once; while a workout is
   running it resumes it instead. Long-press opens the plan chooser.
-- **Train** (the start screen), top to bottom: header `Train` + gear · live card
+- **Train** (the start screen), top to bottom: header `Train` + the person button · live card
   (only while running) · **Up next** — the plan after the one you last trained,
   in list order, with a full-width Start · the week hero · plans, each with its
   own Start · `New plan`, `Templates` and `Reorder` as text buttons at the
@@ -51,7 +51,7 @@ contradict this one.
 - **Progress** (tab): **Lifts first** — the period's most-trained exercises with
   their best e1RM and change — then volume, muscles, calendar. `All exercises`
   opens the library.
-- **Settings** (page, from the gear): profile card, training settings,
+- **You** (page, from the person button): profile card, training settings,
   Plans & backup, Exercises, Plan templates, appearance and haptics.
 
 ## 1. Cards on a canvas

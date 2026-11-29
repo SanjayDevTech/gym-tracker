@@ -104,12 +104,12 @@ private val RestPresets: List<Int?> = listOf(60, 90, 120, 180)
 private enum class YouSheet { WeeklyTarget, DefaultRest, Appearance, Name }
 
 /**
- * Settings — a page behind Train's gear, not a tab: you come here rarely (house rule 0). A
+ * You — a page behind the person button on Train, not a tab: you come here rarely (house rule 0). A
  * gradient profile card with all-time figures, then the settings as icon rows that show their
  * current value and open a sheet (short) or a page (long).
  */
 @Composable
-fun SettingsScreen(
+fun YouScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onOpenData: () -> Unit,
@@ -122,8 +122,10 @@ fun SettingsScreen(
     val context = LocalContext.current
     val version = remember(context) { appVersion(context) }
 
-    Column(Modifier.fillMaxSize()) {
-        AppTopBar("Settings", onBack = onBack)
+    // Opaque: a pushed page slides over Train, and without its own background Train shows through
+    // it for the whole slide (it was a tab, which fades, until You moved behind a button on Train).
+    Column(Modifier.fillMaxSize().background(scheme.background)) {
+        AppTopBar("You", onBack = onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(

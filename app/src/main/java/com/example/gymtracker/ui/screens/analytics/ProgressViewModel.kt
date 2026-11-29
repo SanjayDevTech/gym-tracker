@@ -116,7 +116,7 @@ data class MuscleBreakdown(
 
 /**
  * Progress, was `AnalyticsViewModel`. Range + pager drive every figure; the volume
- * metric is local to this page and starts from the Settings preference.
+ * metric is local to this page and starts from the preference on You.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProgressViewModel(

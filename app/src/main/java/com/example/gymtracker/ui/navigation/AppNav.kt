@@ -67,7 +67,7 @@ import com.example.gymtracker.ui.screens.plans.PlanListViewModel
 import com.example.gymtracker.ui.screens.plans.importplan.ImportPlanScreen
 import com.example.gymtracker.ui.screens.plans.templates.TemplateDetailScreen
 import com.example.gymtracker.ui.screens.plans.templates.TemplateListScreen
-import com.example.gymtracker.ui.screens.settings.SettingsScreen
+import com.example.gymtracker.ui.screens.settings.YouScreen
 import com.example.gymtracker.ui.screens.plans.ReorderPlansScreen
 import com.example.gymtracker.ui.screens.train.StartWorkoutSheet
 import com.example.gymtracker.ui.screens.train.TrainScreen
@@ -236,7 +236,7 @@ private fun AppNavHost(onboarded: Boolean) {
                     onResumeSession = { nav.navigate(SessionLoggerRoute(planId = it)) },
                     onOpenTemplates = { nav.navigate(TemplatesRoute) },
                     onReorderPlans = { nav.navigate(ReorderPlansRoute) },
-                    onOpenSettings = { nav.navigate(SettingsRoute) },
+                    onOpenYou = { nav.navigate(YouRoute) },
                 )
             }
 
@@ -253,7 +253,7 @@ private fun AppNavHost(onboarded: Boolean) {
 
             // ---- Leaf pages -----------------------------------------------------------------
 
-            composable<SettingsRoute> {
+            composable<YouRoute> {
                 val vm: SettingsViewModel = viewModel(
                     factory = AppViewModelFactory(
                         mapOf(SettingsViewModel::class.java to {
@@ -261,7 +261,7 @@ private fun AppNavHost(onboarded: Boolean) {
                         })
                     )
                 )
-                SettingsScreen(
+                YouScreen(
                     viewModel = vm,
                     onBack = { nav.popBackStack() },
                     onOpenData = { nav.navigate(DataRoute) },

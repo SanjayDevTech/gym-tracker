@@ -28,7 +28,7 @@ import com.example.gymtracker.ui.theme.Spacing
  * Train — the start screen, laid out like the pre-revamp Train (house rule 0): you open it at the
  * gym door to start the next workout, so Start comes first and nothing sits between you and it.
  *
- * Top to bottom: `Train` + the gear to Settings, the workout in progress (only while one runs),
+ * Top to bottom: `Train` + the person button to You, the workout in progress (only while one runs),
  * Up next with a full-width Start (only while nothing runs — Resume is the action then), the week
  * hero, and the plans with a Start each and New plan / Templates at their foot. Quick log is the
  * lightning button beside the tab bar.
@@ -44,7 +44,7 @@ fun TrainScreen(
     onResumeSession: (planId: Long?) -> Unit,
     onOpenTemplates: () -> Unit,
     onReorderPlans: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenYou: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -56,7 +56,7 @@ fun TrainScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { TrainHeader(onSettings = onOpenSettings) },
+        topBar = { TrainHeader(onYou = onOpenYou) },
         snackbarHost = { AppSnackbarHost(snackbarHostState, Modifier.padding(bottom = clearance - Spacing.l)) },
     ) { inner ->
         val s = state ?: return@Scaffold
