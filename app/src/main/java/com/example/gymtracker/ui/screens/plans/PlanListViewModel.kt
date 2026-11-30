@@ -19,6 +19,9 @@ import com.example.gymtracker.domain.DateUtil
 import com.example.gymtracker.domain.WeeklyTarget
 import com.example.gymtracker.domain.currentRunOfWeeks
 import com.example.gymtracker.domain.WeeksOnTarget
+import com.example.gymtracker.ui.screens.history.RecentSessions
+import com.example.gymtracker.ui.screens.history.toRow
+import com.example.gymtracker.ui.screens.train.HEAT_WEEKS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -189,7 +192,35 @@ class PlanListViewModel(
         val draft: SessionDraftEntity?,
     )
 
+    /**
+     * Train's rhythm heatmap and History section: the newest sessions and how many there are (it is the way into the
+     * full History page). Null until Room's first emission.
+     */
+    val recent: StateFlow<RecentSessions?> = combine(
+        repository.observeAllSessionsWithSets(),
+        repository.observePlans(),
+    ) { sessions, plans ->
+        // The DAO returns newest first.
+        val names = plans.associate { it.id to it.name }
+        val rows = sessions.map { it.toRow(names) }
+        val heatStart = WeeklyTarget.weekStart(DateUtil.todayEpochDay()) - (HEAT_WEEKS - 1) * 7L
+        val setsByDate = rows.filter { it.dateEpochDay >= heatStart }
+            .groupBy { it.dateEpochDay }
+            .mapValues { (_, v) -> v.sumOf { it.doneSets } }
+        RecentSessions(
+            rows = rows.take(RECENT_SESSIONS),
+            total = sessions.size,
+            heatStart = heatStart,
+            heatSets = List(HEAT_WEEKS * 7) { setsByDate[heatStart + it] ?: 0 },
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     companion object {
+        /** Sessions in Train's History section. */
+        const val RECENT_SESSIONS = 3
+
         /**
          * The plan after [lastPlanId] in list order, skipping empty plans and wrapping round — so
          * Push A → Pull A → Legs A → Push B … follows a template's rotation. With nothing trained

@@ -35,7 +35,7 @@ contradict this one.
 
 **Layout** (taken from the pre-revamp structure, in the new look)
 
-- **Tabs: Train · Progress · You.** History is a page under Progress, not a
+- **Tabs: Train · Progress · You.** History is a page under Train, not a
   tab.
 - **Lightning button beside the bar**: tap starts a **Quick log** at once; while a workout is
   running it resumes it instead. Long-press opens the plan chooser.
@@ -44,16 +44,22 @@ contradict this one.
   (only while running) · **Up next** — the plan after the one you last trained,
   in list order, with a full-width Start · the week hero · plans, each with its
   own Start · `New plan`, `Templates` and `Reorder` as text buttons at the
-  list's foot. The plan list's order is the rotation; Reorder plans (drag)
-  changes it. No muscle map, heatmap, greeting or quote.
+  list's foot · **Your rhythm**: the last 18 weeks as a heatmap, each day
+  shaded by sets done · **History**: the three newest sessions and `All sessions`,
+  which opens the History page (sessions by training week) · the closing
+  quote. The plan list's order is the rotation; Reorder plans (drag) changes
+  it. No muscle map or greeting.
 - **Progress** (tab): the **streak** (this week, whatever the period), then
   **Lifts** — the period's most-trained exercises with their best e1RM and
   change — then volume, muscles, the stat tiles (on target, training days,
-  volume, muscles trained), calendar, and
-  **History**: the three newest sessions and `All sessions`, which opens the
-  History page (sessions by training week). `All exercises` opens the library.
-- **You** (tab): profile card, training settings, Plans & backup, Exercises,
-  Plan templates, appearance and haptics.
+  volume, muscles trained) and calendar. `All exercises` opens the library.
+- **You** (tab): profile card, training settings, Exercises, Plan templates,
+  Plans & backup (import, export, restore — templates live only under
+  Library), appearance and haptics.
+- **Logger dock**: one flat row fixed to the bottom edge (card fill, top
+  hairline, no shadow): rest ring · workout clock · Pause · Finish. Tap the
+  ring to rest; while resting a tap opens the full-screen timer, which holds
+  −15 / Skip / +15, and a long-press restarts the rest from zero. Sets done show only in the top bar.
 
 ## 1. Cards on a canvas
 

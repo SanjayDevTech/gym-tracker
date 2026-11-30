@@ -79,10 +79,6 @@ import com.example.gymtracker.ui.format.plural
 import com.example.gymtracker.ui.theme.AppText
 import com.example.gymtracker.ui.theme.Effort
 import com.example.gymtracker.ui.theme.Spacing
-import com.composables.icons.lucide.History
-import com.example.gymtracker.domain.DateUtil
-import com.example.gymtracker.ui.screens.history.dayLabel
-import com.example.gymtracker.ui.screens.history.SessionRow
 import com.example.gymtracker.data.kgToDisplay
 import com.example.gymtracker.ui.components.atoms.pressable
 import com.example.gymtracker.ui.format.formatWeightNumber
@@ -104,16 +100,13 @@ private const val MAX_NEGLECTED = 5
  * Progress (was Analytics). The range selector and period pager are
  * pinned and drive every section. The streak opens it (this week, whatever the period); then
  * Lifts — "am I getting stronger?" is asked per lift (house rule 0) — volume, muscles and
- * consistency. History closes the page: the newest
- * sessions, whatever the period, and the way into the full History page. A bar screen: its Scaffold adds no bar height or nav inset (the
+ * consistency. A bar screen: its Scaffold adds no bar height or nav inset (the
  * NavHost consumed them) and there is no FAB.
  */
 @Composable
 fun ProgressScreen(
     onOpenExercises: () -> Unit,
     onOpenExercise: (Long) -> Unit,
-    onOpenHistory: () -> Unit,
-    onOpenSession: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
@@ -125,7 +118,6 @@ fun ProgressScreen(
     val selection by vm.selection.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val canGoPrevious by vm.canGoPrevious.collectAsStateWithLifecycle()
-    val recent by vm.recent.collectAsStateWithLifecycle()
     val unit by container.prefs.weightUnit.collectAsStateWithLifecycle(initialValue = WeightUnit.Kg)
     var drilled by remember { mutableStateOf<Muscle?>(null) }
 
@@ -173,7 +165,6 @@ fun ProgressScreen(
                 )
                 ProgressTiles(s, unit, Modifier.staggerIn(3))
                 CalendarSection(s, Modifier.staggerIn(4))
-                recent?.let { HistorySection(it, unit, onOpenSession, onOpenHistory, Modifier.staggerIn(5)) }
             }
         }
     }
@@ -582,37 +573,6 @@ private fun LiftsSection(
         }
         Spacer(Modifier.height(Spacing.xs))
         AppTextButton("All exercises", onClick = onOpenExercises, icon = Lucide.BookOpen, color = scheme.onSurfaceVariant)
-    }
-}
-
-/** The newest sessions, each opening its detail, and "All sessions" for the History page. */
-@Composable
-private fun HistorySection(
-    recent: RecentSessions,
-    unit: WeightUnit,
-    onOpenSession: (Long) -> Unit,
-    onOpenHistory: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val today = DateUtil.todayEpochDay()
-    Section(
-        title = "History",
-        modifier = modifier,
-        trailing = {
-            Text("${grouped(recent.total)} ${plural(recent.total, "session")}", style = AppText.bodyS, color = scheme.onSurfaceVariant)
-        },
-    ) {
-        if (recent.rows.isEmpty()) {
-            Text("Finished workouts land here.", style = AppText.body, color = scheme.onSurfaceVariant)
-            return@Section
-        }
-        recent.rows.forEachIndexed { i, row ->
-            if (i > 0) AppDivider()
-            SessionRow(row = row, dayLabel = dayLabel(row.dateEpochDay, today), unit = unit, onClick = { onOpenSession(row.sessionId) })
-        }
-        Spacer(Modifier.height(Spacing.s))
-        AppOutlinedButton("All sessions", onClick = onOpenHistory, icon = Lucide.History, modifier = Modifier.fillMaxWidth())
     }
 }
 

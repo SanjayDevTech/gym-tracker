@@ -41,6 +41,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -88,6 +91,9 @@ internal object SetTable {
  * 150ms, and its numerals tween from `onSurfaceVariant` to `onSurface`. A PR turns the numerals
  * the accent and adds a `PR` badge. The row draws its own inset so the tint can run edge to edge.
  *
+ * Values are underlined numbers, not boxes, so the table reads like a log sheet; the field being
+ * typed in gets its box. The [active] set — the next one to do — carries a soft highlight.
+ *
  * [pulse] nudges the empty check — slow green rings rippling out from its edge until ticked — when
  * typing has filled the set that would complete its exercise, which is left for the user to tick.
  */
@@ -108,6 +114,7 @@ fun SetRow(
     focusRequester: FocusRequester? = null,
     pulse: Boolean = false,
     onPulseEnd: () -> Unit = {},
+    active: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val done = set.isCompleted
@@ -123,8 +130,13 @@ fun SetRow(
         }
     }
     LaunchedEffect(done) { if (done && pulse) endPulse() }
+    // White on the active row's grey highlight, grey on the white card.
     val checkFill by animateColorAsState(
-        if (done) scheme.secondary else softFill(),
+        when {
+            done -> scheme.secondary
+            active -> cardColor()
+            else -> softFill()
+        },
         animationSpec = tween(300),
         label = "checkFill",
     )
@@ -151,12 +163,33 @@ fun SetRow(
     )
     val firstField = Modifier.then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
 
-    // On a done row the inputs sit on the green tint, so their soft fill should read as white.
-    CompositionLocalProvider(LocalBehind provides if (done) AppTheme.extras.doneRow else cardColor()) {
+    val highlight = softFill()
+    val activeFill by animateColorAsState(
+        if (active && !done) highlight else highlight.copy(alpha = 0f),
+        animationSpec = tween(200),
+        label = "activeRow",
+    )
+    // What the inputs sit on, so a focused field's box contrasts with it.
+    val behind = when {
+        done -> AppTheme.extras.doneRow
+        active -> highlight
+        else -> cardColor()
+    }
+    CompositionLocalProvider(LocalBehind provides behind) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
                 .background(tint)
+                .drawBehind {
+                    // Inset, rounded: the set you're on, without boxing each field.
+                    val inset = Spacing.s.toPx()
+                    drawRoundRect(
+                        activeFill,
+                        topLeft = Offset(inset, 2.dp.toPx()),
+                        size = Size(size.width - inset * 2, size.height - 4.dp.toPx()),
+                        cornerRadius = CornerRadius(Radius.md.toPx()),
+                    )
+                }
                 .heightIn(min = SetTable.rowMinHeight)
                 .padding(start = Spacing.cardPadding, end = Spacing.s),
             verticalAlignment = Alignment.CenterVertically,
@@ -176,6 +209,7 @@ fun SetRow(
                     hint = set.hintWeightKg?.let { trimDecimal(it.kgToDisplay(unit)) },
                     decimal = true,
                     color = numeral,
+                    boxed = false,
                     modifier = Modifier.weight(1f).then(firstField),
                 )
             }
@@ -189,6 +223,7 @@ fun SetRow(
                     hint = set.hintReps?.toString(),
                     maxLength = 3,
                     color = numeral,
+                    boxed = false,
                     modifier = Modifier.weight(1f),
                 )
                 AnimatedVisibility(

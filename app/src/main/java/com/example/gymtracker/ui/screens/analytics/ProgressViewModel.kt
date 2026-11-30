@@ -22,8 +22,6 @@ import com.example.gymtracker.domain.WeeklyTarget
 import com.example.gymtracker.domain.WeeksOnTarget
 import com.example.gymtracker.domain.currentRunOfWeeks
 import com.example.gymtracker.ui.screens.plans.WeekSummary
-import com.example.gymtracker.ui.screens.history.HistoryRow
-import com.example.gymtracker.ui.screens.history.toRow
 import com.example.gymtracker.domain.maxOffset
 import com.example.gymtracker.domain.rangeEpochDays
 import kotlinx.coroutines.Dispatchers
@@ -87,9 +85,6 @@ data class LiftFigure(
     val bestReps: Int,
     val changeKg: Float?,
 )
-
-/** The newest sessions as History rows, and the total logged. */
-data class RecentSessions(val rows: List<HistoryRow>, val total: Int)
 
 data class ProgressState(
     val selection: PeriodSelection,
@@ -162,21 +157,6 @@ class ProgressViewModel(
     ) { (key, sessions), exercises, allSessions, target, metric ->
         val (sel, today, period) = key
         build(sel, today, period, sessions, exercises, allSessions.map { it.dateEpochDay }, target, metric)
-    }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /**
-     * Progress's History section: the newest sessions and how many there are, whatever the period
-     * (it is the way into the full History page). Null until Room's first emission.
-     */
-    val recent: StateFlow<RecentSessions?> = combine(
-        repository.observeAllSessionsWithSets(),
-        repository.observePlans(),
-    ) { sessions, plans ->
-        // The DAO returns newest first.
-        val names = plans.associate { it.id to it.name }
-        RecentSessions(rows = sessions.take(RECENT_SESSIONS).map { it.toRow(names) }, total = sessions.size)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -309,9 +289,6 @@ class ProgressViewModel(
     companion object {
         /** Lifts listed on Progress. */
         const val TOP_LIFTS = 5
-
-        /** Sessions in Progress's History section. */
-        const val RECENT_SESSIONS = 3
 
         /**
          * Weighted, completed working sets per exercise: the period's best e1RM against the best in

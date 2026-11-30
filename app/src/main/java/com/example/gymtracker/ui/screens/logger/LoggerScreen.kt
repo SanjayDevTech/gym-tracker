@@ -171,6 +171,8 @@ fun LoggerScreen(
     LaunchedEffect(restBase) { if (restBase == 0L) restExpanded = false }
     BackHandler(enabled = restExpanded) { restExpanded = false }
     val nextSet = remember(state.groups, state.weightUnit) { nextSetLabel(state.groups, state.weightUnit) }
+    // The one set highlighted in the list: the same set the rest screen calls "Next".
+    val upNext = remember(state.groups) { nextSetPosition(state.groups) }
 
     // PRs: sets that currently beat the pre-session records. Structural equality keeps the same
     // instance while typing doesn't change which sets are PRs, so the per-group index sets below
@@ -267,17 +269,13 @@ fun LoggerScreen(
                         elapsed = elapsed,
                         restElapsed = restElapsed,
                         targetSeconds = state.restTargetSeconds,
-                        doneSets = state.doneSets,
-                        totalSets = state.totalSets,
                         enabled = state.initialized && state.groups.isNotEmpty(),
                         compact = imeOpen,
                         paused = pausedAt > 0L,
                         onTogglePause = { haptics.light(); viewModel.togglePause() },
                         onStartRest = { haptics.light(); viewModel.restartRest() },
+                        onRestartRest = { haptics.confirm(); viewModel.restartRest() },
                         onExpand = { haptics.light(); restExpanded = true },
-                        onMinus = { haptics.light(); viewModel.adjustRestTarget(-REST_STEP_SECONDS) },
-                        onPlus = { haptics.light(); viewModel.adjustRestTarget(REST_STEP_SECONDS) },
-                        onSkip = { haptics.light(); viewModel.skipRest() },
                         primaryLabel = if (finishing) "Finish" else "Discard",
                         primaryDestructive = !finishing,
                         primaryEnabled = state.initialized && !state.saving,
@@ -311,7 +309,6 @@ fun LoggerScreen(
                         onConfirmFinish = { updatePlan -> haptics.confirm(); viewModel.confirmFinish(updatePlan) },
                         onConfirmDiscard = { showDiscard = false; viewModel.discard() },
                         onCancelConfirm = { showDiscard = false; viewModel.dismissFinish() },
-                        stepSeconds = REST_STEP_SECONDS,
                         // Padding inside the dock's background, so it paints through the inset.
                         insets = WindowInsets.imeAnimationTarget.union(WindowInsets.navigationBars),
                     )
@@ -380,6 +377,7 @@ fun LoggerScreen(
                             onAddSet = { haptics.light(); viewModel.addSet(groupIndex) },
                             focusFirstSet = focusUid == group.uid,
                             onFocusConsumed = { focusUid = null },
+                            activeSetIndex = upNext?.takeIf { it.first == group.uid }?.second,
                             pulseSetIndex = pulseKey
                                 ?.takeIf { it.substringBefore('#') == group.uid }
                                 ?.substringAfter('#')?.toIntOrNull(),
@@ -552,19 +550,25 @@ internal fun restRemainingFraction(restElapsedMillis: Long?, targetSeconds: Int)
  * or else last time's hint. Null when every exercise is done or skipped.
  */
 internal fun nextSetLabel(groups: List<ExerciseGroup>, unit: WeightUnit): String? {
+    val (uid, index) = nextSetPosition(groups) ?: return null
+    val group = groups.first { it.uid == uid }
+    val set = group.sets[index]
+    val weight = set.weightInput.ifBlank { set.hintWeightKg?.let { trimDecimal(it.kgToDisplay(unit)) }.orEmpty() }
+        .takeIf { group.movementType.logsWeight && it.isNotBlank() }
+        ?.let { "$it ${unit.label}" }
+    val reps = set.repsInput.ifBlank { set.hintReps?.toString().orEmpty() }
+        .takeIf { it.isNotBlank() }
+        ?.let { "$it ${group.movementType.repUnitShort}" }
+    val load = listOfNotNull(weight, reps).joinToString(" × ").ifBlank { null }
+    return listOfNotNull(group.exerciseName, "set ${index + 1}", load).joinToString(" · ")
+}
+
+/** The first set still to tick, in order, skipping skipped exercises: (group uid, set index). */
+internal fun nextSetPosition(groups: List<ExerciseGroup>): Pair<String, Int>? {
     for (group in groups) {
         if (group.skipped) continue
         val index = group.sets.indexOfFirst { !it.isCompleted }
-        if (index < 0) continue
-        val set = group.sets[index]
-        val weight = set.weightInput.ifBlank { set.hintWeightKg?.let { trimDecimal(it.kgToDisplay(unit)) }.orEmpty() }
-            .takeIf { group.movementType.logsWeight && it.isNotBlank() }
-            ?.let { "$it ${unit.label}" }
-        val reps = set.repsInput.ifBlank { set.hintReps?.toString().orEmpty() }
-            .takeIf { it.isNotBlank() }
-            ?.let { "$it ${group.movementType.repUnitShort}" }
-        val load = listOfNotNull(weight, reps).joinToString(" × ").ifBlank { null }
-        return listOfNotNull(group.exerciseName, "set ${index + 1}", load).joinToString(" · ")
+        if (index >= 0) return group.uid to index
     }
     return null
 }

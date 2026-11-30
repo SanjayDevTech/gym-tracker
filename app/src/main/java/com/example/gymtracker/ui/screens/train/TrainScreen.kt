@@ -30,8 +30,9 @@ import com.example.gymtracker.ui.theme.Spacing
  *
  * Top to bottom: `Train` + the person button to You, the workout in progress (only while one runs),
  * Up next with a full-width Start (only while nothing runs — Resume is the action then), the week
- * hero, and the plans with a Start each and New plan / Templates / Reorder at their foot. Quick
- * log is the lightning button beside the tab bar.
+ * hero, the plans with a Start each and New plan / Templates / Reorder at their foot, the rhythm
+ * heatmap, History (the newest sessions and All sessions), and the closing quote. Quick log is the lightning button
+ * beside the tab bar.
  *
  * Loading: nothing but the header until the first emission, so empty states never flash.
  */
@@ -45,9 +46,12 @@ fun TrainScreen(
     onOpenTemplates: () -> Unit,
     onReorderPlans: () -> Unit,
     onOpenYou: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenSession: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val recent by viewModel.recent.collectAsStateWithLifecycle()
     val haptics = rememberAppHaptics()
     var showCreate by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -112,6 +116,15 @@ fun TrainScreen(
                     modifier = Modifier.staggerIn(2),
                 )
             }
+            recent?.let { r ->
+                item("rhythm") {
+                    RhythmHeatmap(start = r.heatStart, sets = r.heatSets, modifier = Modifier.staggerIn(3))
+                }
+                item("history") {
+                    HistorySection(r, s.unit, onOpenSession, onOpenHistory, Modifier.staggerIn(3))
+                }
+            }
+            item("quote") { ClosingQuote() }
         }
     }
 

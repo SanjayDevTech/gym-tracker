@@ -94,6 +94,7 @@ fun ExerciseBlock(
     onFocusConsumed: () -> Unit = {},
     pulseSetIndex: Int? = null,
     onPulseEnd: () -> Unit = {},
+    activeSetIndex: Int? = null,
 ) {
     val fill = cardColor()
     Column(
@@ -122,6 +123,7 @@ fun ExerciseBlock(
                 onFocusConsumed = onFocusConsumed,
                 pulseSetIndex = pulseSetIndex,
                 onPulseEnd = onPulseEnd,
+                activeSetIndex = activeSetIndex,
             )
         }
       }
@@ -186,6 +188,7 @@ private fun ExpandedBlock(
     onFocusConsumed: () -> Unit,
     pulseSetIndex: Int?,
     onPulseEnd: () -> Unit,
+    activeSetIndex: Int?,
 ) {
     val scheme = MaterialTheme.colorScheme
     val showWeight = group.movementType.logsWeight
@@ -279,6 +282,7 @@ private fun ExpandedBlock(
             focusRequester = if (setIndex == 0) focusRequester else null,
             pulse = setIndex == pulseSetIndex,
             onPulseEnd = onPulseEnd,
+            active = setIndex == activeSetIndex,
         )
     }
     AppOutlinedButton(

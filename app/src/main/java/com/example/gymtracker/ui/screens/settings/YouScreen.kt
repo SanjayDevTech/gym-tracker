@@ -211,7 +211,6 @@ fun YouScreen(
                     }
                 }
             }
-            item("quote") { ClosingQuote() }
             item("version") {
                 Text(
                     "Lift Up $version · offline-first",

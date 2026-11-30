@@ -1,4 +1,4 @@
-package com.example.gymtracker.ui.screens.settings
+package com.example.gymtracker.ui.screens.train
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +20,7 @@ import com.example.gymtracker.ui.theme.AppText
 import com.example.gymtracker.ui.theme.Rich
 import com.example.gymtracker.ui.theme.Spacing
 
-/** The You page's sign-off: one big, faint line and a small note under it. */
+/** Train's sign-off: one big, faint line and a small note under it. */
 @Composable
 fun ClosingQuote(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme

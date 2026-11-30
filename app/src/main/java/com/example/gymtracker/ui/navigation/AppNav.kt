@@ -237,6 +237,8 @@ private fun AppNavHost(onboarded: Boolean) {
                     onOpenTemplates = { nav.navigate(TemplatesRoute) },
                     onReorderPlans = { nav.navigate(ReorderPlansRoute) },
                     onOpenYou = { nav.toBarDestination(BarDestination.You) },
+                    onOpenHistory = { nav.navigate(HistoryRoute) },
+                    onOpenSession = { nav.navigate(SessionDetailRoute(it)) },
                 )
             }
 
@@ -244,8 +246,6 @@ private fun AppNavHost(onboarded: Boolean) {
                 ProgressScreen(
                     onOpenExercises = { nav.navigate(ExercisesRoute) },
                     onOpenExercise = { nav.navigate(ExerciseDetailRoute(it)) },
-                    onOpenHistory = { nav.navigate(HistoryRoute) },
-                    onOpenSession = { nav.navigate(SessionDetailRoute(it)) },
                 )
             }
 
@@ -278,7 +278,6 @@ private fun AppNavHost(onboarded: Boolean) {
                 DataScreen(
                     onBack = { nav.popBackStack() },
                     onImportPlan = { nav.navigate(ImportPlanRoute) },
-                    onOpenTemplates = { nav.navigate(TemplatesRoute) },
                 )
             }
 

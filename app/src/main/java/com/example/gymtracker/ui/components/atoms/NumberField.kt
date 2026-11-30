@@ -23,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -42,6 +44,9 @@ import com.example.gymtracker.ui.theme.Spacing
  * renders at the same size in `onSurfaceVariant`, so a filled field and a hinted one occupy the
  * same space.
  *
+ * [boxed] false swaps the soft box for a thin underline until the field is focused, so a table
+ * of values reads like a log sheet rather than a grid of inputs. It still edits on tap.
+ *
  * Filtering lives here: digits only, plus one `.` when [decimal]; [onValueChange]
  * receives the filtered string, truncated to [maxLength].
  */
@@ -59,6 +64,7 @@ fun NumberField(
     textAlign: TextAlign = TextAlign.Start,
     enabled: Boolean = true,
     color: Color = MaterialTheme.colorScheme.onSurface,
+    boxed: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -67,6 +73,12 @@ fun NumberField(
 
     val ring by animateColorAsState(if (focused) scheme.primary else Color.Transparent, label = "numRing")
     val shape = RoundedCornerShape(Radius.md)
+    val box = softFill()
+    val fill by animateColorAsState(if (boxed || focused) box else box.copy(alpha = 0f), label = "numFill")
+    val line by animateColorAsState(
+        if (boxed || focused) scheme.outline.copy(alpha = 0f) else scheme.outline,
+        label = "numLine",
+    )
     BasicTextField(
         value = value,
         onValueChange = { raw -> onValueChange(filter(raw, decimal).take(maxLength)) },
@@ -83,7 +95,13 @@ fun NumberField(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(softFill())
+            .background(fill)
+            .drawBehind {
+                // The underline spans the text's inset, not the box edge.
+                val inset = Spacing.m.toPx()
+                val y = size.height - Spacing.xs.toPx()
+                drawLine(line, Offset(inset, y), Offset(size.width - inset, y), strokeWidth = 1.5.dp.toPx())
+            }
             .border(1.5.dp, ring, shape),
         decorationBox = { inner ->
             Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.s)) {

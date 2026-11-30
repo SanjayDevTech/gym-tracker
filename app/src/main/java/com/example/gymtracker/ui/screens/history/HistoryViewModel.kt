@@ -89,3 +89,14 @@ internal fun SessionWithSets.toRow(planNames: Map<Long, String>): HistoryRow {
 /** `loggedAt − startedAt`; null when the session predates v5 or the clock went backwards. */
 internal fun SessionEntity.durationMillis(): Long? =
     startedAtMillis?.let { loggedAtMillis - it }?.takeIf { it >= 0 }
+
+/**
+ * Train's foot: the newest sessions as History rows and the total logged (History), and completed
+ * sets per day for the rhythm heatmap — one entry per day from Monday [heatStart], oldest first.
+ */
+data class RecentSessions(
+    val rows: List<HistoryRow>,
+    val total: Int,
+    val heatStart: Long,
+    val heatSets: List<Int>,
+)

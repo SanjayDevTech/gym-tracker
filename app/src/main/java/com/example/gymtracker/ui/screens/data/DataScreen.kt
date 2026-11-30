@@ -5,7 +5,6 @@ import com.example.gymtracker.ui.components.atoms.PastelIcon
 import com.example.gymtracker.ui.components.atoms.AppOutlinedButton
 import com.example.gymtracker.ui.components.atoms.AppCard
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.LayoutTemplate
 import com.composables.icons.lucide.FileJson
 import com.composables.icons.lucide.Database
 import com.composables.icons.lucide.ClipboardList
@@ -74,7 +73,6 @@ private enum class DataConfirm { PlansImport, BackupRestore }
 fun DataScreen(
     onBack: () -> Unit,
     onImportPlan: () -> Unit,
-    onOpenTemplates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
@@ -177,22 +175,6 @@ fun DataScreen(
                     text = "Choose file…",
                     modifier = Modifier.weight(1f),
                     onClick = { haptics.light(); onImportPlan() },
-                    enabled = idle,
-                )
-            }
-
-            DataSection(
-                title = "Plan templates",
-                icon = Lucide.LayoutTemplate,
-                pastel = Pastel.Rose,
-                description = "Ready-made splits such as Push / Pull / Legs and Upper / Lower. " +
-                    "Adding one creates new plans; your own plans aren't changed.",
-                running = false,
-            ) {
-                AppOutlinedButton(
-                    text = "Browse",
-                    modifier = Modifier.weight(1f),
-                    onClick = { haptics.light(); onOpenTemplates() },
                     enabled = idle,
                 )
             }
