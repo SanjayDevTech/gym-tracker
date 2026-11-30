@@ -15,8 +15,8 @@ android {
         applicationId = "com.example.gymtracker"
         minSdk = 31
         targetSdk = 37
-        versionCode = 7
-        versionName = "2.5"
+        versionCode = 8
+        versionName = "2.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
