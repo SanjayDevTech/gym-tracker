@@ -1,5 +1,12 @@
 package com.example.gymtracker.ui.screens.onboarding
 
+import com.example.gymtracker.data.backup.BackupManager
+import com.example.gymtracker.data.backup.BackupCadence
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -94,9 +101,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Two intro pages, then three setup steps — Foodprint's onboarding shape. */
+/** Two intro pages, then four setup steps — Foodprint's onboarding shape. */
 private const val IntroCount = 2
-private const val SetupSteps = 3
+private const val SetupSteps = 4
 private const val PageCount = IntroCount + SetupSteps
 
 /** Ready-made splits offered on the last step, most broadly useful first. */
@@ -107,7 +114,8 @@ private val RestPresets = listOf(60, 90, 120, 180)
 
 /**
  * First run: what the app does, how it treats your data, then your name and units, your week
- * (target and rest), and optionally a starter plan. Everything here can be changed later in You.
+ * (target and rest), and optionally a starter plan and automatic backup. Everything here can be
+ * changed later in You.
  */
 @Composable
 fun OnboardingScreen(onDone: () -> Unit) {
@@ -121,6 +129,15 @@ fun OnboardingScreen(onDone: () -> Unit) {
     var target by rememberSaveable { mutableIntStateOf(WeeklyTarget.DEFAULT_TARGET) }
     var rest by rememberSaveable { mutableIntStateOf(90) }
     var templateId by rememberSaveable { mutableStateOf<String?>(StarterTemplates.firstOrNull()?.id) }
+    var cadence by rememberSaveable { mutableStateOf(BackupCadence.Off) }
+    // The picked folder is saved as soon as it's chosen (the grant must be taken then); this only
+    // mirrors it for the page.
+    val folderUri by container.prefs.backupFolderUri.collectAsStateWithLifecycle(initialValue = null)
+    var folderLabel by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(folderUri) { folderLabel = container.backup.backupFolderLabel() }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        uri?.let { scope.launch { container.backup.setBackupFolder(it) } }
+    }
     var finishing by remember { mutableStateOf(false) }
 
     // Start from what is already saved, so someone updating from an older version keeps their
@@ -133,6 +150,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
         unit = prefs.weightUnit.first()
         target = prefs.weeklyTargetSessions.first()
         rest = prefs.defaultRestSeconds.first()
+        cadence = BackupCadence.fromHours(prefs.backupIntervalHours.first())
         if (container.repository.observePlans().first().isNotEmpty()) templateId = null
         seeded = true
     }
@@ -147,6 +165,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
             prefs.setWeightUnit(unit)
             prefs.setWeeklyTargetSessions(target)
             prefs.setDefaultRestSeconds(rest)
+            prefs.setBackupIntervalHours(cadence.hours)
+            container.backupScheduler.apply(cadence.hours)
             templateId?.let(PlanTemplates::find)?.options?.firstOrNull()?.let { container.planTemplates.add(it) }
             prefs.setOnboarded()
             onDone()
@@ -237,6 +257,47 @@ fun OnboardingScreen(onDone: () -> Unit) {
                         label = { id -> id?.let(PlanTemplates::find)?.name ?: "I'll build my own" },
                     )
                 }
+                5 -> PageScaffold(4, "Backups", "Your training lives only on this phone. Keep a copy somewhere safe.", optional = true) {
+                    Section("Save a backup") {
+                        ExclusiveButtonGroup(
+                            options = BackupCadence.entries,
+                            selected = cadence,
+                            onSelect = { cadence = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { it.label },
+                        )
+                        Spacer(Modifier.height(Spacing.s))
+                        Text(
+                            "A full backup as readable JSON, saved on its own. The newest " +
+                                "${BackupManager.MAX_LOCAL_BACKUPS} are kept.",
+                            style = AppText.bodyS,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.height(Spacing.section))
+                    Section("Folder") {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    folderLabel ?: "Downloads/LiftUp",
+                                    style = AppText.body,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    "Pick a Google Drive folder to keep it off the phone.",
+                                    style = AppText.bodyS,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            AppTextButton(
+                                text = if (folderLabel == null) "Choose" else "Change",
+                                onClick = { haptics.light(); folderPicker.launch(null) },
+                            )
+                        }
+                    }
+                }
             }
         }
         BottomNav(
@@ -285,7 +346,7 @@ private fun PrivacyPage() {
         points = listOf(
             IntroPoint(Lucide.Smartphone, Rich.Body, "Stays on your phone", "Plans, sessions and records are stored only on this device. No ads, no analytics."),
             IntroPoint(Lucide.WifiOff, Rich.Body, "Works offline", "Nothing in Lift Up needs the internet, in the gym or anywhere else."),
-            IntroPoint(Lucide.CloudUpload, Rich.Body, "Your backups, your call", "Export plans or a full backup as readable JSON, whenever you choose."),
+            IntroPoint(Lucide.CloudUpload, Rich.Body, "Your backups, your call", "Back up on its own to Downloads or Google Drive, or export by hand — readable JSON."),
         ),
     )
 }
@@ -500,7 +561,7 @@ private fun BottomNav(
     }
 }
 
-/** Five short bars across the top — the done ones ink — and Skip on the intro pages. */
+/** One short bar per page across the top — the done ones ink — and Skip on the intro pages. */
 @Composable
 private fun ProgressHeader(page: Int, onSkip: (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme

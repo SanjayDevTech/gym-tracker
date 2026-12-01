@@ -33,7 +33,25 @@ class PreferencesStore(private val context: Context) {
         val ThemeMode = stringPreferencesKey("theme_mode")
         val Onboarded = booleanPreferencesKey("onboarded")
         val UserName = stringPreferencesKey("user_name")
+        val BackupIntervalHours = intPreferencesKey("backup_interval_hours")
+        val BackupFolderUri = stringPreferencesKey("backup_folder_uri")
     }
+
+    /** Automatic backup cadence in hours; 0 = off (the default — it only runs once chosen). */
+    val backupIntervalHours: Flow<Int> = context.dataStore.data
+        .map { it[Keys.BackupIntervalHours] ?: 0 }
+        .distinctUntilChanged()
+
+    suspend fun setBackupIntervalHours(hours: Int) =
+        context.dataStore.edit { it[Keys.BackupIntervalHours] = hours }
+
+    /** A folder picked for automatic backups (a SAF tree URI); null = Downloads/LiftUp. */
+    val backupFolderUri: Flow<String?> = context.dataStore.data
+        .map { it[Keys.BackupFolderUri] }
+        .distinctUntilChanged()
+
+    suspend fun setBackupFolderUri(uri: String?) =
+        context.dataStore.edit { if (uri == null) it.remove(Keys.BackupFolderUri) else it[Keys.BackupFolderUri] = uri }
 
     /** Light / Dark / Match system (You → Appearance). Match system until one is chosen. */
     val themeMode: Flow<ThemeMode> = context.dataStore.data

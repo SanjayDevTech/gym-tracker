@@ -167,4 +167,22 @@ class GymRepository(private val db: AppDatabase) {
     suspend fun findSessionDraft(): SessionDraftEntity? = sessionDraftDao.find()
     suspend fun upsertSessionDraft(draft: SessionDraftEntity) = sessionDraftDao.upsert(draft)
     suspend fun clearSessionDraft() = sessionDraftDao.clear()
+
+    /** Every finished session and its sets, and any workout in progress. Plans and exercises stay. */
+    suspend fun clearHistory() = db.withTransaction {
+        sessionDraftDao.clear()
+        sessionDao.deleteAllSessions()
+    }
+
+    /**
+     * Everything a backup holds, ahead of restoring one over it: history, the workout in progress,
+     * plans and custom exercises — in that order, since sets and planned rows pin their exercises.
+     * The built-in library stays. Call inside the restore's transaction so a failure undoes it.
+     */
+    suspend fun clearForRestore() {
+        sessionDraftDao.clear()
+        sessionDao.deleteAllSessions()
+        planDao.deleteAllPlans()
+        exerciseDao.deleteAllCustom()
+    }
 }

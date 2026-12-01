@@ -1,13 +1,12 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android's own cloud backup, for devices before Android 12 (data_extraction_rules.xml covers
+    12+). The system uploads these when the phone is idle, charging and on Wi-Fi.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <!-- Room database: plans, sessions, sets, exercises. The -wal/-shm sidecars come with it. -->
+    <include domain="database" path="gym.db" />
+    <!-- DataStore: settings. A backup folder recorded here is ignored on another phone, where
+         this install holds no access to it; backups then go to Downloads/LiftUp. -->
+    <include domain="file" path="datastore/gym_prefs.preferences_pb" />
 </full-backup-content>

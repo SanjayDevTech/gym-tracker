@@ -5,6 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.gymtracker.data.GymRepository
 import com.example.gymtracker.data.PreferencesStore
 import com.example.gymtracker.data.backup.BackupManager
+import com.example.gymtracker.data.backup.BackupScheduler
 import com.example.gymtracker.data.db.AppDatabase
 import com.example.gymtracker.data.plan.PlanTemplateInstaller
 import com.example.gymtracker.data.plan.PlansTransferManager
@@ -24,6 +25,7 @@ class AppContainer(applicationContext: Context) {
     val repository: GymRepository = GymRepository(database)
     val prefs: PreferencesStore = PreferencesStore(applicationContext)
     val backup: BackupManager = BackupManager(applicationContext, database, repository, prefs)
+    val backupScheduler: BackupScheduler = BackupScheduler(applicationContext)
     val plansTransfer: PlansTransferManager = PlansTransferManager(applicationContext, repository)
     val planTemplates: PlanTemplateInstaller = PlanTemplateInstaller(repository)
 

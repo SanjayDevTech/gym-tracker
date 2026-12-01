@@ -54,8 +54,9 @@ contradict this one.
   change — then volume, muscles, the stat tiles (on target, training days,
   volume, muscles trained) and calendar. `All exercises` opens the library.
 - **You** (tab): profile card, training settings, Exercises, Plan templates,
-  Plans & backup (import, export, restore — templates live only under
-  Library), appearance and haptics.
+  Data & backup (laid out as Foodprint's: Google Drive export/import,
+  automatic backup, plans, delete data — templates live only under Library),
+  appearance and haptics.
 - **Logger dock**: one flat row fixed to the bottom edge (card fill, top
   hairline, no shadow): rest ring · workout clock · Pause · Finish. Tap the
   ring to rest; while resting a tap opens the full-screen timer, which holds

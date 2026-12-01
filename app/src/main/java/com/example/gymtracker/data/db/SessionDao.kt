@@ -67,6 +67,10 @@ interface SessionDao {
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun deleteSession(id: Long)
 
+    /** All history; logged sets go with their sessions (cascade). */
+    @Query("DELETE FROM sessions")
+    suspend fun deleteAllSessions()
+
     @Query("SELECT * FROM sessions ORDER BY date_epoch_day DESC, logged_at_millis DESC")
     fun observeAll(): Flow<List<SessionEntity>>
 

@@ -58,6 +58,10 @@ interface PlanDao {
     @Query("DELETE FROM plans WHERE id = :id")
     suspend fun deletePlan(id: Long)
 
+    /** Every plan; planned exercises go with them (cascade). */
+    @Query("DELETE FROM plans")
+    suspend fun deleteAllPlans()
+
     @Query("SELECT * FROM plans ORDER BY created_at_millis ASC")
     suspend fun allPlans(): List<PlanEntity>
 

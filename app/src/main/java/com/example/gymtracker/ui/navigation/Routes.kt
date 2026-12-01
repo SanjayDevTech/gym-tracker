@@ -24,7 +24,7 @@ import kotlinx.serialization.Serializable
 
 /** Every session by training week — from Progress's History section. */
 @Serializable object HistoryRoute
-/** Plans & backup, from You. */
+/** Data & backup, from You. */
 @Serializable object DataRoute
 
 /** The exercise library, from Progress's top-bar action. */
@@ -49,7 +49,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class PlanEditorRoute(val planId: Long)
 @Serializable object ImportPlanRoute
 
-/** Plan templates, from New plan and Plans & backup. */
+/** Plan templates, from New plan and You. */
 /** Drag the plans into rotation order, from the Plans card on Train. */
 @Serializable object ReorderPlansRoute
 @Serializable object TemplatesRoute

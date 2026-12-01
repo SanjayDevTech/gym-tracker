@@ -1,7 +1,14 @@
 package com.example.gymtracker.data.backup
 
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import androidx.documentfile.provider.DocumentFile
 import androidx.room.withTransaction
 import com.example.gymtracker.data.Equipment
 import com.example.gymtracker.data.GymRepository
@@ -22,6 +29,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 class BackupManager(
@@ -54,6 +64,153 @@ class BackupManager(
             val payload = json.decodeFromString(BackupPayload.serializer(), text)
             applyPayload(payload)
         }
+    }
+
+    // ---- Automatic backups ------------------------------------------------------------------
+    //
+    // Timestamped snapshots in Downloads/LiftUp/ (MediaStore: any file manager sees them and they
+    // outlive an uninstall) or, once picked, a folder of the user's own (SAF — e.g. Google Drive).
+    // The same JSON as a manual export, so either kind restores through [importFrom].
+
+    /** Writes one snapshot and prunes to the newest [MAX_LOCAL_BACKUPS]. */
+    suspend fun saveLocalBackup(): Result<LocalBackup> = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = json.encodeToString(BackupPayload.serializer(), snapshotAll()).toByteArray(Charsets.UTF_8)
+            val name = "$LOCAL_PREFIX${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.json"
+            val folder = usableFolder()
+            val saved = if (folder != null) writeToFolder(folder, name, bytes) else writeToDownloads(name, bytes)
+            // Already written; a failed prune only leaves an extra file.
+            runCatching {
+                listBackups().drop(MAX_LOCAL_BACKUPS).forEach { deleteLocalBackup(it) }
+            }
+            saved
+        }
+    }
+
+    /** Snapshots in the current folder, newest first — only this app's own, by name. */
+    suspend fun listBackups(): List<LocalBackup> = withContext(Dispatchers.IO) {
+        runCatching {
+            val folder = usableFolder()
+            (if (folder != null) listFolder(folder) else listDownloads())
+                // A picked folder may hold other JSON (manual exports included): never touch it.
+                .filter { it.displayName.startsWith(LOCAL_PREFIX) }
+                .sortedByDescending { it.createdAtMillis }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun restoreFrom(backup: LocalBackup): Result<Unit> = importFrom(backup.uri)
+
+    suspend fun deleteLocalBackup(backup: LocalBackup): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val ok = if (backup.inFolder) DocumentFile.fromSingleUri(context, backup.uri)?.delete() == true
+            else context.contentResolver.delete(backup.uri, null, null) > 0
+            if (!ok) error("Couldn't delete ${backup.displayName}")
+        }
+    }
+
+    /** Keeps read/write access to [treeUri] across restarts and sends future backups there. */
+    suspend fun setBackupFolder(treeUri: Uri) {
+        runCatching { context.contentResolver.takePersistableUriPermission(treeUri, FOLDER_FLAGS) }
+        prefs.setBackupFolderUri(treeUri.toString())
+    }
+
+    /** Back to Downloads/LiftUp. */
+    suspend fun clearBackupFolder() {
+        prefs.backupFolderUri.first()?.let { uri ->
+            runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(uri), FOLDER_FLAGS) }
+        }
+        prefs.setBackupFolderUri(null)
+    }
+
+    /** The picked folder's name for the UI; null while backups go to Downloads/LiftUp. */
+    suspend fun backupFolderLabel(): String? {
+        val tree = usableFolder() ?: return null
+        return runCatching { DocumentsContract.getTreeDocumentId(tree).substringAfter(':') }
+            .getOrNull()?.ifBlank { null } ?: "Chosen folder"
+    }
+
+    /**
+     * The picked folder while this install still holds access to it. A restored setting from
+     * another phone (or a revoked grant) falls back to Downloads rather than failing every run.
+     */
+    private suspend fun usableFolder(): Uri? {
+        val uri = prefs.backupFolderUri.first()?.let(Uri::parse) ?: return null
+        val held = context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
+        return uri.takeIf { held }
+    }
+
+    private fun writeToFolder(tree: Uri, name: String, bytes: ByteArray): LocalBackup {
+        val dir = DocumentFile.fromTreeUri(context, tree) ?: error("The backup folder can't be opened")
+        val file = dir.createFile("application/json", name) ?: error("Couldn't create $name")
+        try {
+            context.contentResolver.openOutputStream(file.uri, "w")?.use { it.write(bytes) }
+                ?: error("Couldn't write $name")
+        } catch (e: Exception) {
+            runCatching { file.delete() }
+            throw e
+        }
+        return LocalBackup(file.uri, file.name ?: name, System.currentTimeMillis(), bytes.size.toLong(), inFolder = true)
+    }
+
+    private fun writeToDownloads(name: String, bytes: ByteArray): LocalBackup {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, DOWNLOADS_DIR)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: error("Downloads refused the backup")
+        try {
+            resolver.openOutputStream(uri, "w")?.use { it.write(bytes) } ?: error("Couldn't write $name")
+            resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        } catch (e: Exception) {
+            runCatching { resolver.delete(uri, null, null) }
+            throw e
+        }
+        return LocalBackup(uri, name, System.currentTimeMillis(), bytes.size.toLong(), inFolder = false)
+    }
+
+    private fun listFolder(tree: Uri): List<LocalBackup> {
+        val dir = DocumentFile.fromTreeUri(context, tree)?.takeIf { it.isDirectory } ?: return emptyList()
+        return dir.listFiles().filter { it.isFile && it.name?.endsWith(".json") == true }.map {
+            LocalBackup(it.uri, it.name.orEmpty(), it.lastModified(), it.length(), inFolder = true)
+        }
+    }
+
+    private fun listDownloads(): List<LocalBackup> {
+        val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.MediaColumns.SIZE,
+        )
+        val out = mutableListOf<LocalBackup>()
+        context.contentResolver.query(
+            collection,
+            projection,
+            "${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+            arrayOf(DOWNLOADS_DIR),
+            null,
+        )?.use { c ->
+            val id = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+            val name = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+            val date = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+            val size = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+            while (c.moveToNext()) {
+                out += LocalBackup(
+                    uri = ContentUris.withAppendedId(collection, c.getLong(id)),
+                    displayName = c.getString(name).orEmpty(),
+                    // MediaStore keeps seconds.
+                    createdAtMillis = c.getLong(date) * 1000L,
+                    sizeBytes = c.getLong(size),
+                    inFolder = false,
+                )
+            }
+        }
+        return out
     }
 
     private suspend fun snapshotAll(): BackupPayload {
@@ -146,8 +303,16 @@ class BackupManager(
         )
     }
 
+    /** Deletes all history (and a workout in progress); plans, exercises and settings stay. */
+    suspend fun clearHistory(): Result<Unit> = withContext(Dispatchers.IO) { runCatching { repository.clearHistory() } }
+
+    /**
+     * Restore replaces: what's here is cleared first, in the same transaction, so the app ends up
+     * exactly as the backup was — and a bad file changes nothing.
+     */
     private suspend fun applyPayload(payload: BackupPayload) {
         database.withTransaction {
+            repository.clearForRestore()
             // 1) Restore custom exercises: onto the same clientUuid if present (deleted rows
             //    included — history restored in step 3 refers to them by that id), else onto a
             //    live exercise of the same name, else as a new row. See [RestoreMatch].
@@ -268,6 +433,12 @@ class BackupManager(
         runCatching { enumValueOf<T>(value) }.getOrNull()
 
     companion object {
+        /** Automatic snapshots kept; older ones are deleted after each new one. */
+        const val MAX_LOCAL_BACKUPS = 5
+        private const val LOCAL_PREFIX = "liftup-backup-"
+        private val DOWNLOADS_DIR = "${Environment.DIRECTORY_DOWNLOADS}/LiftUp/"
+        private const val FOLDER_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+
         fun suggestedFileName(): String {
             val ts = System.currentTimeMillis()
             return "gym-tracker-backup-$ts.json"
@@ -301,3 +472,12 @@ internal object RestoreMatch {
     /** A plan row's exercise, or null to drop the row: plans never hold a deleted exercise. */
     fun plannedTarget(exercise: ExerciseEntity?): ExerciseEntity? = exercise?.takeIf { !it.isDeleted }
 }
+
+/** One automatic snapshot, in Downloads/LiftUp or (when [inFolder]) the user's picked folder. */
+data class LocalBackup(
+    val uri: Uri,
+    val displayName: String,
+    val createdAtMillis: Long,
+    val sizeBytes: Long,
+    val inFolder: Boolean,
+)

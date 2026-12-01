@@ -193,7 +193,7 @@ fun YouScreen(
                     AppDivider()
                     SettingRow("Plan templates", Lucide.LayoutTemplate, Pastel.Rose, onClick = onOpenTemplates)
                     AppDivider()
-                    SettingRow("Plans & backup", Lucide.Database, Pastel.Sky, onClick = onOpenData)
+                    SettingRow("Data & backup", Lucide.Database, Pastel.Sky, onClick = onOpenData)
                 }
             }
             item("app") {

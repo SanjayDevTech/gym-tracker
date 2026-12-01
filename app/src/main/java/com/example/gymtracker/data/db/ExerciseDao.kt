@@ -54,4 +54,8 @@ interface ExerciseDao {
 
     @Query("UPDATE exercises SET is_deleted = :deleted WHERE id = :id")
     suspend fun setDeleted(id: Long, deleted: Boolean)
+
+    /** Every custom exercise; the built-in library stays. Only once nothing refers to them. */
+    @Query("DELETE FROM exercises WHERE is_custom = 1")
+    suspend fun deleteAllCustom()
 }

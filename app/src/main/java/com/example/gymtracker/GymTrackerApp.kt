@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class GymTrackerApp : Application() {
@@ -25,6 +26,8 @@ class GymTrackerApp : Application() {
             ExerciseSeed.ensureSeeded(this@GymTrackerApp, container.repository, container.prefs)
             // Builds before plan cleanup on delete could leave deleted exercises in plans.
             container.repository.removeDeletedExercisesFromPlans()
+            // Re-arm automatic backup at the saved cadence (a no-op when it is off).
+            container.backupScheduler.apply(container.prefs.backupIntervalHours.first())
         }
         // Start the foreground tracker whenever a draft appears; the service stops itself when the
         // draft is cleared. This survives process death — restart hydrates from Room.
