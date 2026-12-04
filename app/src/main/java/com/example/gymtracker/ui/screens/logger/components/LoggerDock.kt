@@ -13,27 +13,20 @@ import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.Check
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -54,16 +47,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Timer
 import com.example.gymtracker.ui.components.atoms.LocalBehind
 import com.example.gymtracker.ui.components.atoms.RestRing
-import com.example.gymtracker.ui.components.atoms.RestTransport
-import com.example.gymtracker.ui.components.atoms.RoundIconButton
 import com.example.gymtracker.ui.components.atoms.cardColor
 import com.example.gymtracker.ui.components.atoms.pressable
 import com.example.gymtracker.ui.components.atoms.softFill
@@ -76,8 +65,6 @@ import com.example.gymtracker.ui.theme.AppText
 import com.example.gymtracker.ui.theme.Radius
 import com.example.gymtracker.ui.theme.Rich
 import com.example.gymtracker.ui.theme.Spacing
-import com.example.gymtracker.ui.theme.dotTexture
-import com.example.gymtracker.ui.theme.meshGradient
 
 /** An inline confirmation the dock's bottom row turns into — no sheet. */
 sealed interface DockConfirm {
@@ -98,7 +85,7 @@ sealed interface DockConfirm {
  * ring, the workout clock, Pause and Finish. Sets done live in the top bar.
  *
  * Idle, tap the ring to start a rest; resting, it drains (`1:12`, then `+0:05` past the target,
- * when it turns green), a tap opens the full-screen [RestFocus], which holds `−15` / `Skip` /
+ * when it turns green), a tap opens the full-screen [SessionFocus], which holds `−15` / `Skip` /
  * `+15`, and a long-press restarts it from zero. Finish (or Discard while nothing is logged) confirms in place: the row turns into the
  * question with its two answers, plus the plan-sync switch when the plan changed.
  *
@@ -397,111 +384,5 @@ private fun DockAction(label: String, destructive: Boolean, enabled: Boolean, on
         Icon(if (destructive) Lucide.Trash2 else Lucide.Check, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(Spacing.s))
         Text(label, style = AppText.button, color = ink, maxLines = 1)
-    }
-}
-
-/**
- * The rest timer taking the whole screen: a big draining ring on the mesh gradient with the
- * countdown at its centre, the next set underneath, and `−15 s · Skip · +15 s` under the thumb.
- * The workout clock stays in the corner. Collapses with the chevron, system back, or (in
- * LoggerScreen) when rest is cleared.
- */
-@Composable
-fun RestFocus(
-    elapsed: () -> String,
-    restElapsed: () -> Long?,
-    targetSeconds: Int,
-    next: String?,
-    onCollapse: () -> Unit,
-    onTargetClick: () -> Unit,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit,
-    onSkip: () -> Unit,
-    modifier: Modifier = Modifier,
-    stepSeconds: Int = 15,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val rest = restElapsed()
-    val reached = restReached(rest, targetSeconds)
-    val clock = restClockLabel(rest, targetSeconds)
-    Box(
-        modifier
-            .fillMaxSize()
-            .pointerInput(Unit) {}
-            .background(scheme.background)
-            .meshGradient(animate = false)
-            .dotTexture(color = scheme.onSurface.copy(alpha = 0.08f)),
-    ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.s),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                RoundIconButton(icon = Lucide.ChevronDown, contentDescription = "Close the rest timer", onClick = onCollapse)
-                Spacer(Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = Spacing.s)) {
-                    Text("Workout", style = AppText.eyebrow, color = scheme.onSurfaceVariant)
-                    Text(elapsed(), style = AppText.numberM, color = scheme.onSurface)
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            Text(
-                if (reached) "Rest over — next set" else "Rest",
-                style = AppText.titleL,
-                color = if (reached) scheme.secondary else scheme.onSurface,
-            )
-            Spacer(Modifier.height(Spacing.l))
-            RestRing(
-                remaining = restRemainingFraction(rest, targetSeconds),
-                color = if (reached) scheme.secondary else Rich.Rest.ink,
-                size = 260.dp,
-                stroke = 18.dp,
-                full = reached,
-                modifier = Modifier.semantics {
-                    contentDescription = if (reached) "Rest over, ${clock.removePrefix("+")} past target" else "$clock of rest left"
-                },
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(clock, style = AppText.numberXXL, color = if (reached) scheme.secondary else scheme.onSurface)
-                    Text(
-                        "of ${formatClock(targetSeconds * 1000L)}",
-                        style = AppText.bodyS,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(Radius.pill))
-                            .clickable(role = Role.Button, onClickLabel = "Rest settings", onClick = onTargetClick)
-                            .padding(horizontal = Spacing.s, vertical = Spacing.xs),
-                    )
-                }
-            }
-            Spacer(Modifier.height(Spacing.xl))
-            if (next != null) {
-                Column(
-                    Modifier
-                        .clip(RoundedCornerShape(Radius.lg))
-                        .background(cardColor().copy(alpha = 0.75f))
-                        .padding(horizontal = Spacing.l, vertical = Spacing.m),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text("Next", style = AppText.eyebrow, color = scheme.onSurfaceVariant)
-                    Text(next, style = AppText.titleM, color = scheme.onSurface, textAlign = TextAlign.Center)
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            CompositionLocalProvider(LocalBehind provides scheme.background) {
-                RestTransport(
-                    onMinus = onMinus,
-                    onSkip = onSkip,
-                    onPlus = onPlus,
-                    stepSeconds = stepSeconds,
-                    skipEnabled = rest != null,
-                )
-            }
-            Spacer(Modifier.height(Spacing.l))
-        }
     }
 }

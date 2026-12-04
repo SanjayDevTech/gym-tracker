@@ -1,6 +1,7 @@
 package com.example.gymtracker.ui.screens.logger
 
-import com.example.gymtracker.ui.screens.logger.components.RestFocus
+import com.example.gymtracker.ui.screens.logger.components.SessionFocus
+import com.example.gymtracker.ui.screens.logger.components.FocusSet
 import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideOutVertically
@@ -121,7 +122,7 @@ private const val COLLAPSE_DELAY_MILLIS = 600L
  *
  * Top bar (title, Finish, ⋮, progress) and the bottom workout dock (workout clock, rest ring and
  * its keys) are fixed; one `LazyColumn` of [ExerciseBlock]s scrolls between them using the
- * Scaffold's content padding. Tapping the ring while resting opens [RestFocus] over everything.
+ * Scaffold's content padding. Tapping the ring while resting, or the top bar's focus icon, opens [SessionFocus] over everything.
  * The dock is the only IME consumer, so the list's bottom padding follows the dock above the
  * keyboard and nothing double-counts the inset.
  */
@@ -166,13 +167,12 @@ fun LoggerScreen(
     val elapsed: () -> String = remember(now, startedAt) { { elapsedLabel(now(), startedAt) } }
     val restElapsed: () -> Long? = remember(now, restBase) { { restElapsedMillis(now(), restBase) } }
     RestReachedHaptic(restElapsed, state.restTargetSeconds, restBase, haptics)
-    // The full-screen rest view closes itself when rest is cleared (Skip, or no set ticked yet),
-    // and system back closes it before it minimises the workout.
-    LaunchedEffect(restBase) { if (restBase == 0L) restExpanded = false }
+    // System back closes the focus screen before it minimises the workout. It stays open when
+    // rest is skipped: it is the set as well as the timer.
     BackHandler(enabled = restExpanded) { restExpanded = false }
-    val nextSet = remember(state.groups, state.weightUnit) { nextSetLabel(state.groups, state.weightUnit) }
-    // The one set highlighted in the list: the same set the rest screen calls "Next".
+    // The one set highlighted in the list: the same set the focus screen is on.
     val upNext = remember(state.groups) { nextSetPosition(state.groups) }
+    val focusSet = remember(state.groups, state.weightUnit) { focusSet(state.groups, state.weightUnit) }
 
     // PRs: sets that currently beat the pre-session records. Structural equality keeps the same
     // instance while typing doesn't change which sets are PRs, so the per-group index sets below
@@ -246,6 +246,8 @@ fun LoggerScreen(
                         dateHighlighted = !isToday,
                         progress = if (state.totalSets == 0) 0f else state.doneSets.toFloat() / state.totalSets,
                         onMinimise = onMinimise,
+                        onFocus = { haptics.light(); restExpanded = true }
+                            .takeIf { state.initialized && state.groups.isNotEmpty() },
                         menu = listOfNotNull(
                             MenuItem("Change date", { showDatePicker = true }, enabled = state.initialized),
                             MenuItem(
@@ -402,16 +404,45 @@ fun LoggerScreen(
             enter = slideInVertically(tween(280)) { it / 3 } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(220)) { it / 3 } + fadeOut(tween(180)),
         ) {
-            RestFocus(
+            SessionFocus(
                 elapsed = elapsed,
                 restElapsed = restElapsed,
                 targetSeconds = state.restTargetSeconds,
-                next = nextSet,
+                set = focusSet,
+                keyboardOpen = imeOpen,
+                finishLabel = if (finishing) "Finish" else "Discard",
                 onCollapse = { restExpanded = false },
                 onTargetClick = { showRest = true },
+                onStartRest = { haptics.light(); viewModel.restartRest() },
                 onMinus = { haptics.light(); viewModel.adjustRestTarget(-REST_STEP_SECONDS) },
                 onPlus = { haptics.light(); viewModel.adjustRestTarget(REST_STEP_SECONDS) },
-                onSkip = { haptics.light(); viewModel.skipRest() },
+                onSkipRest = { haptics.light(); viewModel.skipRest() },
+                // Edits here never auto-tick (see SessionLoggerViewModel.inputSet): Complete does.
+                onWeightChange = { v ->
+                    upNext?.let { (uid, i) -> viewModel.updateSet(groupIndexOf(state.groups, uid), i) { it.copy(weightInput = v) } }
+                },
+                onRepsChange = { v ->
+                    upNext?.let { (uid, i) -> viewModel.updateSet(groupIndexOf(state.groups, uid), i) { it.copy(repsInput = v) } }
+                },
+                onComplete = {
+                    upNext?.let { (uid, i) ->
+                        haptics.toggle()
+                        viewModel.setCompleted(groupIndexOf(state.groups, uid), i, true)
+                    }
+                },
+                onNextExercise = {
+                    upNext?.let { (uid, _) ->
+                        val index = groupIndexOf(state.groups, uid)
+                        haptics.light()
+                        state.groups.getOrNull(index)?.let { collapse.collapseNow(it) }
+                        viewModel.skipGroup(index)
+                    }
+                },
+                onFinish = {
+                    haptics.light()
+                    restExpanded = false
+                    if (finishing) viewModel.openFinish() else showDiscard = true
+                },
                 stepSeconds = REST_STEP_SECONDS,
             )
         }
@@ -545,24 +576,6 @@ internal fun restRemainingFraction(restElapsedMillis: Long?, targetSeconds: Int)
     return (1f - restElapsedMillis.toFloat() / (targetSeconds * 1000L)).coerceIn(0f, 1f)
 }
 
-/**
- * `Bench Press · set 2 · 60 kg × 8`: the first set still to tick, in order, with what was typed
- * or else last time's hint. Null when every exercise is done or skipped.
- */
-internal fun nextSetLabel(groups: List<ExerciseGroup>, unit: WeightUnit): String? {
-    val (uid, index) = nextSetPosition(groups) ?: return null
-    val group = groups.first { it.uid == uid }
-    val set = group.sets[index]
-    val weight = set.weightInput.ifBlank { set.hintWeightKg?.let { trimDecimal(it.kgToDisplay(unit)) }.orEmpty() }
-        .takeIf { group.movementType.logsWeight && it.isNotBlank() }
-        ?.let { "$it ${unit.label}" }
-    val reps = set.repsInput.ifBlank { set.hintReps?.toString().orEmpty() }
-        .takeIf { it.isNotBlank() }
-        ?.let { "$it ${group.movementType.repUnitShort}" }
-    val load = listOfNotNull(weight, reps).joinToString(" × ").ifBlank { null }
-    return listOfNotNull(group.exerciseName, "set ${index + 1}", load).joinToString(" · ")
-}
-
 /** The first set still to tick, in order, skipping skipped exercises: (group uid, set index). */
 internal fun nextSetPosition(groups: List<ExerciseGroup>): Pair<String, Int>? {
     for (group in groups) {
@@ -571,6 +584,29 @@ internal fun nextSetPosition(groups: List<ExerciseGroup>): Pair<String, Int>? {
         if (index >= 0) return group.uid to index
     }
     return null
+}
+
+private fun groupIndexOf(groups: List<ExerciseGroup>, uid: String): Int = groups.indexOfFirst { it.uid == uid }
+
+/** What [SessionFocus] shows: the first set still to tick, with its typed values and hints. */
+internal fun focusSet(groups: List<ExerciseGroup>, unit: WeightUnit): FocusSet? {
+    val (uid, index) = nextSetPosition(groups) ?: return null
+    val groupIndex = groupIndexOf(groups, uid)
+    val group = groups[groupIndex]
+    val set = group.sets[index]
+    return FocusSet(
+        exerciseName = group.exerciseName,
+        setNumber = index + 1,
+        setCount = group.sets.size,
+        logsWeight = group.movementType.logsWeight,
+        weight = set.weightInput,
+        weightHint = set.hintWeightKg?.let { trimDecimal(it.kgToDisplay(unit)) },
+        weightUnit = unit.label,
+        reps = set.repsInput,
+        repsHint = set.hintReps?.toString(),
+        repUnit = group.movementType.repUnitShort,
+        lastExercise = groups.drop(groupIndex + 1).none { !it.settled },
+    )
 }
 
 /** [sessionPrKeys]' `"groupUid#setIndex"` keys as set indexes per group uid. */

@@ -59,8 +59,13 @@ contradict this one.
   appearance and haptics.
 - **Logger dock**: one flat row fixed to the bottom edge (card fill, top
   hairline, no shadow): rest ring · workout clock · Pause · Finish. Tap the
-  ring to rest; while resting a tap opens the full-screen timer, which holds
-  −15 / Skip / +15, and a long-press restarts the rest from zero. Sets done show only in the top bar.
+  ring to rest; while resting a tap opens Focus, and a long-press restarts the
+  rest from zero. Sets done show only in the top bar.
+- **Focus** (logger top bar's focus icon, or the dock ring while resting): one
+  full screen with the current set (exercise, `Set 3 of 4`, weight × reps —
+  editable, never auto-ticked), the rest ring with −15 / Skip / +15 under it,
+  and `Next exercise` · `Complete set` at the foot. Next exercise skips the
+  exercise's unticked sets and keeps ticked ones. All settled → Finish.
 
 ## 1. Cards on a canvas
 

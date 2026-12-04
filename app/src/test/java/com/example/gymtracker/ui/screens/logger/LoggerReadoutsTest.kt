@@ -58,9 +58,17 @@ class LoggerReadoutsTest {
             group("Curl", MovementType.Isolation, listOf(SetDraft()), skipped = true),
             group("Bench", MovementType.Compound, listOf(SetDraft(isCompleted = true), SetDraft(weightInput = "60", hintReps = 8))),
         )
-        assertEquals("Bench · set 2 · 60 kg × 8 reps", nextSetLabel(groups, WeightUnit.Kg))
+        val bench = focusSet(groups, WeightUnit.Kg)!!
+        assertEquals("Bench", bench.exerciseName)
+        assertEquals(2, bench.setNumber)
+        assertEquals(2, bench.setCount)
+        assertEquals("60", bench.weight)
+        assertEquals("8", bench.repsHint)
+        assertEquals(true, bench.lastExercise)
+        val withRow = groups + group("Row", MovementType.Compound, listOf(SetDraft()))
+        assertEquals(false, focusSet(withRow, WeightUnit.Kg)!!.lastExercise)
         val plank = listOf(group("Plank", MovementType.Mobility, listOf(SetDraft(repsInput = "45"))))
-        assertEquals("Plank · set 1 · 45 sec", nextSetLabel(plank, WeightUnit.Kg))
-        assertEquals(null, nextSetLabel(groups.take(2), WeightUnit.Kg))
+        assertEquals(false, focusSet(plank, WeightUnit.Kg)!!.logsWeight)
+        assertEquals(null, focusSet(groups.take(2), WeightUnit.Kg))
     }
 }

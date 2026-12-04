@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.BicepsFlexed
 import com.composables.icons.lucide.Lucide
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +51,7 @@ import com.example.gymtracker.ui.theme.Spacing
  * A round `↓` minimise (leaving does not end the session) · centred, the workout title
  * (one line, ellipsised) over a muted meta line `3 of 12 sets · Today` whose date part turns
  * `tertiary` when the session is not today (the clocks live in the bottom dock) · a
+ * focus icon (opens [SessionFocus]: the current set and rest timer) · a
  * pill (`Discard`: soft, in `error`, until a set is ticked; then `Finish`: ink) · a round ⋮. Under
  * it a meter of sets done over total. Finish is a once-a-session action, so it lives up here, away
  * from the thumb that ticks sets.
@@ -62,6 +64,7 @@ fun LoggerTopBar(
     dateHighlighted: Boolean,
     progress: Float,
     onMinimise: () -> Unit,
+    onFocus: (() -> Unit)?,
     menu: List<MenuItem>,
     modifier: Modifier = Modifier,
 ) {
@@ -90,6 +93,9 @@ fun LoggerTopBar(
                 MetaLine(meta, dateLabel, if (dateHighlighted) scheme.tertiary else scheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(Spacing.s))
+            if (onFocus != null) {
+                RoundIconButton(icon = Lucide.BicepsFlexed, contentDescription = "Open the set and rest timer full screen", onClick = onFocus)
+            }
             // The menu's own 48dp button over a round card disc, so it reads as RoundIconButton.
             Box(Modifier.size(Sizes.touchTarget), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(cardColor()))
