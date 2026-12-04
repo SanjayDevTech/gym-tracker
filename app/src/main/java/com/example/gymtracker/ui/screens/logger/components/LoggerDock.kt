@@ -1,5 +1,6 @@
 package com.example.gymtracker.ui.screens.logger.components
 
+import com.example.gymtracker.ui.rememberAppHaptics
 import com.example.gymtracker.ui.components.atoms.AppSwitch
 import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Pause
@@ -258,6 +259,7 @@ fun LoggerDock(
 @Composable
 private fun FinishConfirm(c: DockConfirm.Finish, onConfirm: (Boolean) -> Unit, onCancel: () -> Unit) {
     var updatePlan by remember { mutableStateOf(false) }
+    val haptics = rememberAppHaptics()
     Column {
         if (c.planChanges.isNotEmpty()) {
             Row(
@@ -265,7 +267,7 @@ private fun FinishConfirm(c: DockConfirm.Finish, onConfirm: (Boolean) -> Unit, o
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Radius.md))
                     .background(softFill())
-                    .toggleable(value = updatePlan, enabled = !c.saving, role = Role.Switch) { updatePlan = it }
+                    .toggleable(value = updatePlan, enabled = !c.saving, role = Role.Switch) { haptics.light(); updatePlan = it }
                     .padding(horizontal = Spacing.m, vertical = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

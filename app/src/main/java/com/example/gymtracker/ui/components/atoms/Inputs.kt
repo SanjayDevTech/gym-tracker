@@ -1,5 +1,6 @@
 package com.example.gymtracker.ui.components.atoms
 
+import com.example.gymtracker.ui.rememberAppHaptics
 import kotlin.math.roundToInt
 import com.example.gymtracker.ui.theme.Spacing
 import com.example.gymtracker.ui.theme.Sizes
@@ -184,9 +185,10 @@ fun AppSwitch(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = AppTheme.extras.isDark
+    val haptics = rememberAppHaptics()
     Switch(
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        onCheckedChange = onCheckedChange?.let { change -> { on: Boolean -> haptics.light(); change(on) } },
         modifier = modifier,
         enabled = enabled,
         colors = SwitchDefaults.colors(

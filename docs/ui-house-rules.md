@@ -188,6 +188,21 @@ Small and quick, never in the way:
 - The hero's gradient and dots drift at a fraction of the scroll (parallax).
 - Tab switches fade through; pushes slide.
 
+**Haptics** (`ui/Haptics.kt`, gated by the You switch). Earned only when the eyes may be off
+the screen or touch is the only feedback, never for the sake of it:
+
+- `confirm` (heavy): something big lands, often unseen. Rest over, a new PR, workout saved,
+  onboarding done.
+- `toggle` (click): a set ticked or unticked, in the list, Focus or auto-tick. Firmer than `light`.
+- `reorder` (click): each step of a drag (pick-up and every slot passed).
+- `light` (tick): a discrete value under the thumb (stepper, segmented, option lists, chips,
+  switches, checkboxes, set type), mid-workout actions (rest ±, start/skip rest, add set,
+  remove with undo), long-press, tabs, Start / Resume, Add on the picker and templates.
+- None: row navigation and back, opening a sheet, menu or system picker, a mode switch the
+  screen shows plainly (reorder on/off), Save that closes a screen, text entry.
+- Shared controls (`AppSwitch`, `Stepper`, `OptionList`/`OptionGrid`, `ExclusiveButtonGroup`,
+  `FilterChip`) play their own cue, so callers don't add one.
+
 ## 8. Spacing and geometry
 
 - Spacing: `4 · 8 · 12 · 16 · 20 · 24 · 32` via `Spacing.*`. Raw `.dp` is for

@@ -60,7 +60,6 @@ import com.example.gymtracker.ui.components.atoms.AppTopBar
 import com.example.gymtracker.ui.components.atoms.PastelIcon
 import com.example.gymtracker.ui.components.atoms.Section
 import com.example.gymtracker.ui.format.plural
-import com.example.gymtracker.ui.rememberAppHaptics
 import com.example.gymtracker.ui.theme.AppText
 import com.example.gymtracker.ui.theme.Pastel
 import com.example.gymtracker.ui.theme.Radius
@@ -98,7 +97,6 @@ fun DataScreen(
     val container = LocalAppContainer.current
     val backup = container.backup
     val scope = rememberCoroutineScope()
-    val haptics = rememberAppHaptics()
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -191,13 +189,13 @@ fun DataScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                         AppButton(
                             text = "Export",
-                            onClick = { haptics.light(); exportLauncher.launch(exportFileName()) },
+                            onClick = { exportLauncher.launch(exportFileName()) },
                             enabled = idle,
                             modifier = Modifier.weight(1f),
                         )
                         AppOutlinedButton(
                             text = "Import",
-                            onClick = { haptics.light(); confirm = DataConfirm.Import },
+                            onClick = { confirm = DataConfirm.Import },
                             enabled = idle,
                             modifier = Modifier.weight(1f),
                         )
@@ -248,7 +246,7 @@ fun DataScreen(
                     FolderRow(
                         folderLabel = folderLabel,
                         enabled = idle,
-                        onPick = { haptics.light(); folderLauncher.launch(null) },
+                        onPick = { folderLauncher.launch(null) },
                         onReset = { run { backup.clearBackupFolder(); "Reverted to Downloads/LiftUp." } },
                     )
 
@@ -265,7 +263,6 @@ fun DataScreen(
                     AppOutlinedButton(
                         text = if (folderLabel != null) "Save backup now" else "Save backup to Downloads",
                         onClick = {
-                            haptics.light()
                             run {
                                 backup.saveLocalBackup().fold(
                                     { saved -> "Saved to ${folderLabel ?: "Downloads/LiftUp"}/${saved.displayName}" },
@@ -301,7 +298,7 @@ fun DataScreen(
                         title = "Import a plan",
                         body = "Review one plan from a JSON file, matching its exercises to your library. Always adds a new plan.",
                     ) {
-                        AppOutlinedButton("Choose file", onClick = { haptics.light(); onImportPlan() }, enabled = idle, modifier = Modifier.weight(1f))
+                        AppOutlinedButton("Choose file", onClick = { onImportPlan() }, enabled = idle, modifier = Modifier.weight(1f))
                     }
                     AppDivider()
                     PlanRow(
@@ -312,13 +309,13 @@ fun DataScreen(
                     ) {
                         AppOutlinedButton(
                             "Export",
-                            onClick = { haptics.light(); plansExportLauncher.launch(PlansTransferManager.suggestedFileName()) },
+                            onClick = { plansExportLauncher.launch(PlansTransferManager.suggestedFileName()) },
                             enabled = idle,
                             modifier = Modifier.weight(1f),
                         )
                         AppOutlinedButton(
                             "Import",
-                            onClick = { haptics.light(); confirm = DataConfirm.PlansImport },
+                            onClick = { confirm = DataConfirm.PlansImport },
                             enabled = idle,
                             modifier = Modifier.weight(1f),
                         )

@@ -293,7 +293,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                             }
                             AppTextButton(
                                 text = if (folderLabel == null) "Choose" else "Change",
-                                onClick = { haptics.light(); folderPicker.launch(null) },
+                                onClick = { folderPicker.launch(null) },
                             )
                         }
                     }

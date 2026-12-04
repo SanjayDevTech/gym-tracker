@@ -18,13 +18,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  */
 @Immutable
 class AppHaptics(
-    /** Subtle tick — selection, navigation, light confirmations. */
+    /**
+     * Subtle tick — a discrete value changing under the thumb (stepper, chips, switches, set type),
+     * mid-workout actions (rest, add set, remove with undo), long-press, tabs, Start / Resume, Add.
+     */
     val light: () -> Unit,
-    /** Firm cue — saving, completing a session. */
+    /** Heavy cue — something big lands, often unseen: rest over, a new PR, workout saved, onboarding done. */
     val confirm: () -> Unit,
-    /** Crisp click — reordering items, marking a set complete. */
+    /** Crisp click — each step of a drag reorder (pick-up and every slot passed). */
     val reorder: () -> Unit,
-    /** Toggle cue — checkbox / set-type changes. */
+    /** Crisp click — a set ticked or unticked, the core loop; deliberately firmer than [light]. */
     val toggle: () -> Unit,
 )
 
@@ -39,7 +42,7 @@ fun rememberAppHaptics(): AppHaptics {
             light = { if (enabled) vibrator.play(VibrationEffect.EFFECT_TICK) },
             confirm = { if (enabled) vibrator.play(VibrationEffect.EFFECT_HEAVY_CLICK) },
             reorder = { if (enabled) vibrator.play(VibrationEffect.EFFECT_CLICK) },
-            toggle = { if (enabled) vibrator.play(VibrationEffect.EFFECT_TICK) },
+            toggle = { if (enabled) vibrator.play(VibrationEffect.EFFECT_CLICK) },
         )
     }
 }

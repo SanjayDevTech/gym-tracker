@@ -1,5 +1,6 @@
 package com.example.gymtracker.ui.screens.logger.components
 
+import com.example.gymtracker.ui.rememberAppHaptics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,6 +60,7 @@ fun RestSheet(
 ) {
     val scheme = MaterialTheme.colorScheme
     var asDefault by remember { mutableStateOf(false) }
+    val haptics = rememberAppHaptics()
     val targetMillis = targetSeconds * 1000L
 
     AppSheet(onDismiss = onDismiss) {
@@ -118,7 +120,7 @@ fun RestSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Sizes.touchTarget)
-                .toggleable(value = asDefault, role = Role.Checkbox, onValueChange = { asDefault = it }),
+                .toggleable(value = asDefault, role = Role.Checkbox, onValueChange = { haptics.light(); asDefault = it }),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(

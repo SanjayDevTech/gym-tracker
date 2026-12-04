@@ -142,7 +142,7 @@ fun ExercisePickerScreen(
                 // Sticky CTA; the page's only IME consumer, so it rides above the keyboard.
                 AppButton(
                     text = "Add $selectedCount ${plural(selectedCount, "exercise")}",
-                    onClick = { haptics.confirm(); onPicked(state?.selected.orEmpty()) },
+                    onClick = { haptics.light(); onPicked(state?.selected.orEmpty()) },
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.background)
                         .windowInsetsPadding(WindowInsets.imeAnimationTarget.union(WindowInsets.navigationBars))

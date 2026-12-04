@@ -235,7 +235,7 @@ fun LoggerScreen(
                 if (reorderMode) {
                     AppTopBar(
                         title = "Reorder exercises",
-                        actions = { AppTextButton(text = "Done", onClick = { haptics.light(); reorderMode = false }) },
+                        actions = { AppTextButton(text = "Done", onClick = { reorderMode = false }) },
                     )
                 } else {
                     LoggerTopBar(
@@ -252,7 +252,7 @@ fun LoggerScreen(
                             MenuItem("Change date", { showDatePicker = true }, enabled = state.initialized),
                             MenuItem(
                                 "Reorder exercises",
-                                { haptics.light(); reorderMode = true },
+                                { reorderMode = true },
                                 enabled = state.groups.size >= 2,
                             ),
                             MenuItem("Rest timer settings", { showRest = true }, enabled = state.initialized),

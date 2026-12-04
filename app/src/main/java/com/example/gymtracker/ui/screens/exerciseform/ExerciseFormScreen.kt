@@ -1,5 +1,6 @@
 package com.example.gymtracker.ui.screens.exerciseform
 
+import com.example.gymtracker.ui.rememberAppHaptics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -192,6 +193,7 @@ private fun <T> TextOptions(
     multi: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val haptics = rememberAppHaptics()
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
@@ -199,9 +201,9 @@ private fun <T> TextOptions(
         options.forEach { option ->
             val on = isSelected(option)
             val select = if (multi) {
-                Modifier.toggleable(value = on, role = Role.Checkbox, onValueChange = { onTap(option) })
+                Modifier.toggleable(value = on, role = Role.Checkbox, onValueChange = { haptics.light(); onTap(option) })
             } else {
-                Modifier.selectable(selected = on, role = Role.RadioButton, onClick = { if (!on) onTap(option) })
+                Modifier.selectable(selected = on, role = Role.RadioButton, onClick = { if (!on) { haptics.light(); onTap(option) } })
             }
             val fill by animateColorAsState(if (on) scheme.primary else softFill(), label = "optFill")
             val ink by animateColorAsState(if (on) scheme.onPrimary else scheme.onSurface, label = "optInk")
