@@ -101,8 +101,7 @@ fun FilterSheet(
     onDismiss: () -> Unit,
     resultCount: Int? = null,
 ) {
-    // One haptics handle for the whole sheet: each rememberAppHaptics() starts its own DataStore
-    // collector, and the sheet has an option per movement type, equipment and muscle.
+    // One haptics handle for the whole sheet, passed to every chip.
     val haptics = rememberAppHaptics()
     AppSheet(onDismiss = onDismiss) {
         SheetTitleRow("Filter", onClose = onDismiss)

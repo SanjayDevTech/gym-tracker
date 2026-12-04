@@ -1,58 +1,50 @@
 package com.example.gymtracker.ui
 
-import android.content.Context
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
- * App haptics backed by the system [Vibrator] (we hold the VIBRATE permission), so feedback is
- * actually felt — the Compose [androidx.compose.ui.platform.LocalHapticFeedback] taps were far too
- * faint on most devices. Every cue is gated by the user's "Haptics" preference.
+ * App haptics through Compose's [LocalHapticFeedback] (`View.performHapticFeedback`), so every cue
+ * is scaled by the user's system touch-feedback intensity. The old `Vibrator` path skipped that
+ * setting, which is the only reason it felt "stronger".
+ *
+ * The in-app "Haptics" switch swaps [LocalHapticFeedback] for [NoOpHapticFeedback] at the root
+ * (MainActivity). That silences these cues and Material 3's own haptics with one gate.
+ *
+ * Constants checked against the API 34 fallbacks for minSdk 31: below 34, [light] becomes
+ * CONTEXT_CLICK and [reorder] becomes CLOCK_TICK. [toggle] (VIRTUAL_KEY) and [confirm] (CONFIRM,
+ * API 30) are native. That leaves four distinct cues at every API level we ship to.
+ * When to use which: docs/ui-house-rules.md §7, Haptics.
  */
 @Immutable
-class AppHaptics(
+class AppHaptics(private val delegate: HapticFeedback) {
+    /** Heavy cue: something big lands, often unseen. Rest over, a new PR, workout saved, onboarding done. */
+    fun confirm() = delegate.performHapticFeedback(HapticFeedbackType.Confirm)
+
+    /** Click: a set ticked or unticked, the core loop. Firmer than [light]. */
+    fun toggle() = delegate.performHapticFeedback(HapticFeedbackType.VirtualKey)
+
+    /** Frequent tick: each step of a drag reorder (pick-up and every slot passed). */
+    fun reorder() = delegate.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+
     /**
-     * Subtle tick — a discrete value changing under the thumb (stepper, chips, switches, set type),
+     * Tick: a discrete value changing under the thumb (stepper, chips, switches, set type),
      * mid-workout actions (rest, add set, remove with undo), long-press, tabs, Start / Resume, Add.
      */
-    val light: () -> Unit,
-    /** Heavy cue — something big lands, often unseen: rest over, a new PR, workout saved, onboarding done. */
-    val confirm: () -> Unit,
-    /** Crisp click — each step of a drag reorder (pick-up and every slot passed). */
-    val reorder: () -> Unit,
-    /** Crisp click — a set ticked or unticked, the core loop; deliberately firmer than [light]. */
-    val toggle: () -> Unit,
-)
+    fun light() = delegate.performHapticFeedback(HapticFeedbackType.SegmentTick)
+}
 
 @Composable
 fun rememberAppHaptics(): AppHaptics {
-    val context = LocalContext.current
-    val container = LocalAppContainer.current
-    val enabled by container.prefs.hapticsEnabled.collectAsStateWithLifecycle(initialValue = true)
-    val vibrator = remember(context) { context.obtainVibrator() }
-    return remember(vibrator, enabled) {
-        AppHaptics(
-            light = { if (enabled) vibrator.play(VibrationEffect.EFFECT_TICK) },
-            confirm = { if (enabled) vibrator.play(VibrationEffect.EFFECT_HEAVY_CLICK) },
-            reorder = { if (enabled) vibrator.play(VibrationEffect.EFFECT_CLICK) },
-            toggle = { if (enabled) vibrator.play(VibrationEffect.EFFECT_CLICK) },
-        )
-    }
+    val delegate = LocalHapticFeedback.current
+    return remember(delegate) { AppHaptics(delegate) }
 }
 
-private fun Context.obtainVibrator(): Vibrator {
-    val manager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-    return manager.defaultVibrator
-}
-
-private fun Vibrator.play(effectId: Int) {
-    if (!hasVibrator()) return
-    runCatching { vibrate(VibrationEffect.createPredefined(effectId)) }
+/** Provided at the root in place of [LocalHapticFeedback] while the user has haptics off. */
+val NoOpHapticFeedback: HapticFeedback = object : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {}
 }

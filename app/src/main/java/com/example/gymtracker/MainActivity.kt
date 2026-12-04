@@ -1,5 +1,7 @@
 package com.example.gymtracker
 
+import com.example.gymtracker.ui.NoOpHapticFeedback
+import androidx.compose.ui.platform.LocalHapticFeedback
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.Uri
@@ -52,7 +54,13 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
-            CompositionLocalProvider(LocalAppContainer provides container) {
+            // The Haptics switch: one gate for our cues and Material 3's own.
+            val hapticsOn by container.prefs.hapticsEnabled.collectAsStateWithLifecycle(initialValue = true)
+            val systemHaptics = LocalHapticFeedback.current
+            CompositionLocalProvider(
+                LocalAppContainer provides container,
+                LocalHapticFeedback provides if (hapticsOn) systemHaptics else NoOpHapticFeedback,
+            ) {
                 GymTrackerTheme(dark = dark) {
                     AppNav()
                 }

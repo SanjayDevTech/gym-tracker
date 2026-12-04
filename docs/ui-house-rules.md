@@ -188,8 +188,10 @@ Small and quick, never in the way:
 - The hero's gradient and dots drift at a fraction of the scroll (parallax).
 - Tab switches fade through; pushes slide.
 
-**Haptics** (`ui/Haptics.kt`, gated by the You switch). Earned only when the eyes may be off
-the screen or touch is the only feedback, never for the sake of it:
+**Haptics** (`ui/Haptics.kt`, through Compose's `LocalHapticFeedback`, so the system
+touch-feedback intensity applies). The You switch swaps in a no-op provider at the root, which
+silences Material 3's own haptics too. Earned only when the eyes may be off the screen or touch
+is the only feedback, never for the sake of it:
 
 - `confirm` (heavy): something big lands, often unseen. Rest over, a new PR, workout saved,
   onboarding done.
