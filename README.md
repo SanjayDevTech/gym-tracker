@@ -106,9 +106,9 @@ publishes a release only if the build passed.
 ## Stack
 
 Kotlin · Jetpack Compose (Material 3, light and dark) · Room · DataStore ·
-kotlinx.serialization · Lucide icons · Haze (frosted tab bar) · Manrope and Inter as
-downloadable Google Fonts (fetched by Play Services, so the app still needs no internet
-permission)
+kotlinx.serialization · Lucide icons · Haze (frosted tab bar) · Manrope and Inter
+bundled as trimmed variable fonts (OFL, licences in `assets/licenses`; the app needs no
+internet permission)
 
 Single module, MVVM:
 - `data/`: the Room database, the seeded exercise library, preferences, backup and plan

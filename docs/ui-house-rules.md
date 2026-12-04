@@ -80,8 +80,9 @@ contradict this one.
 
 ## 2. Type — pick a style by its job, never by its size
 
-**Manrope** for headlines and figures, **Inter** for text — both Google
-downloadable fonts (`ui/theme/Type.kt`), so they cost the APK nothing. No
+**Manrope** for headlines and figures, **Inter** for text — both bundled as
+trimmed variable fonts (`res/font`, `ui/theme/Type.kt`), the same files as
+Foodprint, so the first frame already has them. No
 `fontSize =` overrides in screens.
 
 | Job | Style |

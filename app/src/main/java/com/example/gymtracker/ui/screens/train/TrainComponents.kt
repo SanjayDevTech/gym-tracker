@@ -1,5 +1,6 @@
 package com.example.gymtracker.ui.screens.train
 
+import com.example.gymtracker.ui.components.atoms.swallowTouches
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.Animatable
@@ -110,6 +111,8 @@ fun TrainHeader(onYou: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
+            // Train's list scrolls under this header; without it a tap here reached the card behind.
+            .swallowTouches()
             .background(scheme.background)
             .statusBarsPadding()
             .padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m, bottom = Spacing.s),

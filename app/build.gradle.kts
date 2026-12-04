@@ -43,6 +43,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // A universal APK keeps every ABI in base.apk for the life of the install, but a
+            // device only loads its own. Dropping the x86 pair costs no phone anything (it rules
+            // out x86_64 Chromebooks). Debug keeps every ABI, so emulators are unaffected.
+            ndk {
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            }
         }
     }
     compileOptions {
@@ -56,9 +62,21 @@ android {
     sourceSets {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
     }
+    // androidx and material3 ship their strings in ~80 locales. resources.arsc stays uncompressed
+    // on targetSdk >= 30, so every byte trimmed comes off the download and the disk. The app is
+    // English-only; a non-English phone gets English system chrome (date picker, "Dismiss").
+    androidResources {
+        localeFilters += listOf("en")
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // Build metadata nothing reads at runtime: androidx version markers, the R8 rule
+            // archive, the coroutines debug agent, Kotlin tooling metadata.
+            excludes += "/META-INF/*.version"
+            excludes += "/META-INF/com.android.tools/**"
+            excludes += "/DebugProbesKt.bin"
+            excludes += "/kotlin-tooling-metadata.json"
         }
     }
 }
@@ -72,10 +90,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.extended)
     // Foodprint's design system: Manrope + Inter (downloadable, zero APK cost), Lucide icons,
     // and Haze for the frosted tab bar.
-    implementation(libs.androidx.compose.ui.text.google.fonts)
     implementation(libs.lucide.icons)
     implementation(libs.haze)
     implementation(libs.androidx.compose.ui)

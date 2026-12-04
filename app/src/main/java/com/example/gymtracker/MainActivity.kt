@@ -29,7 +29,11 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val container = (application as GymTrackerApp).container
+        val app = application as GymTrackerApp
+        // Seeding, backup scheduling and the session watcher hang off a real UI launch, not
+        // Application.onCreate, which also runs for worker-only process starts.
+        app.initializeForUi()
+        val container = app.container
         handleResumeIntent(intent)
         handleImportIntent(intent)
         setContent {
