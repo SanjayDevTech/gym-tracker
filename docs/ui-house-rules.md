@@ -66,6 +66,9 @@ contradict this one.
   editable, never auto-ticked), the rest ring with −15 / Skip / +15 under it,
   and `Next exercise` · `Complete set` at the foot. Next exercise skips the
   exercise's unticked sets and keeps ticked ones. All settled → Finish.
+- **Skip vs End**: an exercise is "skipped" only if none of its sets is ticked. Once one
+  is, stopping it is `End exercise` (undo: `Resume exercise`), its folded row shows a
+  muted ✓ with `2/4`, and Finish counts the rest as `3 sets not done`.
 
 ## 1. Cards on a canvas
 

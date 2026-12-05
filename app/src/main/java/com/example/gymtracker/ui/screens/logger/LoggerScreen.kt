@@ -288,14 +288,14 @@ fun LoggerScreen(
                         // Finish and Discard confirm in the dock itself, not in a sheet.
                         confirm = when {
                             state.finish != null -> {
-                                val skipped = state.allSets - state.doneSets
+                                val notDone = state.allSets - state.doneSets
                                 val prs = prKeys.map { it.substringBefore('#') }.distinct().size
                                 DockConfirm.Finish(
                                     title = "Finish ${state.planName ?: "workout"}?",
                                     caption = listOfNotNull(
                                         "${state.doneSets} ${plural(state.doneSets, "set")}",
                                         "$prs ${plural(prs, "record")}".takeIf { prs > 0 },
-                                        "$skipped skipped".takeIf { skipped > 0 },
+                                        "$notDone ${plural(notDone, "set")} not done".takeIf { notDone > 0 },
                                     ).joinToString(" · "),
                                     planName = state.planName,
                                     planChanges = state.finish?.planChanges.orEmpty(),
@@ -606,6 +606,7 @@ internal fun focusSet(groups: List<ExerciseGroup>, unit: WeightUnit): FocusSet? 
         repsHint = set.hintReps?.toString(),
         repUnit = group.movementType.repUnitShort,
         lastExercise = groups.drop(groupIndex + 1).none { !it.settled },
+        anyTicked = group.doneCount > 0,
     )
 }
 

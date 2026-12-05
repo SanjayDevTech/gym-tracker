@@ -73,8 +73,10 @@ data class FocusSet(
     val reps: String,
     val repsHint: String?,
     val repUnit: String,
-    /** No exercise after this one is still open, so its skip reads "Skip exercise". */
+    /** No exercise after this one is still open, so its button skips or ends this one instead. */
     val lastExercise: Boolean,
+    /** Some of this exercise's sets are ticked: stopping it now is "End", not "Skip". */
+    val anyTicked: Boolean,
 )
 
 /**
@@ -214,7 +216,11 @@ fun SessionFocus(
                 if (set != null) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                         AppOutlinedButton(
-                            text = if (set.lastExercise) "Skip exercise" else "Next exercise",
+                            text = when {
+                                !set.lastExercise -> "Next exercise"
+                                set.anyTicked -> "End exercise"
+                                else -> "Skip exercise"
+                            },
                             icon = Lucide.SkipForward,
                             onClick = { focus.clearFocus(); onNextExercise() },
                             modifier = Modifier.weight(1f),

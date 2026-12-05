@@ -69,9 +69,11 @@ val MovementType.logsWeight: Boolean
 /**
  * One exercise in the logger: a white card, as Foodprint's sections.
  *
- * Expanded: name + `2/3` + ⋮ (Edit target, Progress, Skip/Unskip, Remove) · the target line (tap →
+ * Expanded: name + `2/3` + ⋮ (Edit target, Progress, Skip/Unskip — End/Resume once a set is
+ * ticked — Remove) · the target line (tap →
  * Target sheet) · column labels once · set rows · a soft `+ Add set` pill.
- * Collapsed: one 56dp line `✓ name 3/3 ⌄` (`Skipped name 1/3 ⌄` when skipped); tap re-expands.
+ * Collapsed: one 56dp line `✓ name 3/3 ⌄`; ended early with sets ticked, a muted ✓ (`2/4`); skipped
+ * with none ticked, `Skipped name 0/3 ⌄`. Tap re-expands.
  * Whether a block is collapsed is decided by the screen, not stored in the draft.
  *
  * The card pads its rows itself (not the list) so done rows can tint edge to edge inside it.
@@ -141,16 +143,24 @@ private fun CollapsedHead(group: ExerciseGroup, onExpand: () -> Unit) {
             .padding(start = Spacing.cardPadding, end = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // A skipped exercise reads as skipped, not done: muted label and name instead of ✓.
-        val skipped = group.skipped && !group.allDone
+        // Skipped with nothing ticked reads as skipped: muted label and name instead of ✓.
+        // Ended early with sets ticked is work done, just not all of it: a muted ✓, never "Skipped".
+        val skipped = group.skipped && group.doneCount == 0
+        val endedEarly = group.skipped && !group.allDone && !skipped
         if (skipped) {
             Text("Skipped", style = AppText.label, color = scheme.onSurfaceVariant)
         } else {
             Box(
-                Modifier.size(24.dp).clip(CircleShape).background(scheme.secondary),
+                Modifier.size(24.dp).clip(CircleShape)
+                    .background(if (endedEarly) scheme.onSurfaceVariant.copy(alpha = 0.24f) else scheme.secondary),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Lucide.Check, contentDescription = "Done", tint = scheme.onSecondary, modifier = Modifier.size(14.dp))
+                Icon(
+                    Lucide.Check,
+                    contentDescription = if (endedEarly) "Ended early" else "Done",
+                    tint = if (endedEarly) scheme.onSurfaceVariant else scheme.onSecondary,
+                    modifier = Modifier.size(14.dp),
+                )
             }
         }
         Spacer(Modifier.width(Spacing.s))
@@ -230,10 +240,12 @@ private fun ExpandedBlock(
             items = listOf(
                 MenuItem("Edit target", onEditTarget),
                 MenuItem("Progress", onViewProgress),
-                if (group.skipped) {
-                    MenuItem("Unskip exercise", { onSkipChange(false) })
-                } else {
-                    MenuItem("Skip exercise", { onSkipChange(true) }, enabled = !group.allDone)
+                // Once a set is ticked, stopping isn't skipping: End / Resume instead.
+                when {
+                    group.skipped && group.doneCount > 0 -> MenuItem("Resume exercise", { onSkipChange(false) })
+                    group.skipped -> MenuItem("Unskip exercise", { onSkipChange(false) })
+                    group.doneCount > 0 -> MenuItem("End exercise", { onSkipChange(true) }, enabled = !group.allDone)
+                    else -> MenuItem("Skip exercise", { onSkipChange(true) }, enabled = !group.allDone)
                 },
                 MenuItem("Remove exercise", onRemove, destructive = true),
             ),
