@@ -1,4 +1,4 @@
-package com.example.gymtracker.ui.screens.analytics
+package com.example.gymtracker.ui.screens.train
 
 import androidx.compose.foundation.border
 import com.example.gymtracker.ui.components.RichTile

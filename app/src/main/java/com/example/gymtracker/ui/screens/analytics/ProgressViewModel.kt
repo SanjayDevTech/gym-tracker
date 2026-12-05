@@ -21,7 +21,6 @@ import com.example.gymtracker.domain.WeekVolume
 import com.example.gymtracker.domain.WeeklyTarget
 import com.example.gymtracker.domain.WeeksOnTarget
 import com.example.gymtracker.domain.currentRunOfWeeks
-import com.example.gymtracker.ui.screens.plans.WeekSummary
 import com.example.gymtracker.domain.maxOffset
 import com.example.gymtracker.domain.rangeEpochDays
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +45,6 @@ data class Consistency(
     /** Distinct days trained inside the period (days, not sessions). */
     val trainingDays: Int,
     val onTarget: WeeksOnTarget,
-    val bestRun: Int,
     val target: Int,
     val trainedDays: Set<Long>,
     val metWeeks: Set<Long>,
@@ -95,8 +93,6 @@ data class ProgressState(
     val consistency: Consistency,
     val volume: VolumeFigures,
     val muscles: MuscleFigures,
-    /** This week against the target and the run of weeks on it, whatever the period (the streak tile). */
-    val streak: WeekSummary,
     /** The period's most-trained weighted lifts, most working sets first (at most [TOP_LIFTS]). */
     val lifts: List<LiftFigure>,
     internal val periodSessions: List<SessionWithSets>,
@@ -198,7 +194,6 @@ class ProgressViewModel(
         val consistency = Consistency(
             trainingDays = sessionDates.filter { it in period }.distinct().size,
             onTarget = WeeklyTarget.weeksOnTarget(sessionDates, target, today = minOf(period.endInclusive, today)),
-            bestRun = WeeklyTarget.bestRunOfWeeks(sessionDates, target),
             target = target,
             trainedDays = sessionDates.toSet(),
             metWeeks = WeeklyTarget.weeksMeetingTarget(sessionDates, target),
@@ -227,19 +222,6 @@ class ProgressViewModel(
             neglected = Muscle.entries.filter { it !in sets },
         )
 
-        val thisWeek = WeeklyTarget.weekStart(today)
-        val streak = WeekSummary(
-            sessions = WeeklyTarget.sessionsInWeek(sessionDates, today),
-            target = target,
-            trainedDays = sessionDates.filter { it in thisWeek until thisWeek + 7 }.map { (it - thisWeek).toInt() }.toSet(),
-            todayIndex = (today - thisWeek).toInt(),
-            onTarget = WeeklyTarget.weeksOnTarget(sessionDates, target, today),
-            streakWeeks = WeeklyTarget.currentRunOfWeeks(sessionDates, target, today),
-            bestRunWeeks = consistency.bestRun,
-            // The streak tile reads neither.
-            volumeKg7d = 0.0,
-            sets7d = 0,
-        )
         val exById = exercises.associateBy { it.id }
         val lifts = liftsFor(sessions, period, exById)
 
@@ -251,7 +233,6 @@ class ProgressViewModel(
             consistency = consistency,
             volume = volume,
             muscles = muscles,
-            streak = streak,
             lifts = lifts,
             periodSessions = inPeriod,
             exercisesById = exById,

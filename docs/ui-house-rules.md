@@ -44,13 +44,13 @@ contradict this one.
   (only while running) · **Up next** — the plan after the one you last trained,
   in list order, with a full-width Start · the week hero · plans, each with its
   own Start · `New plan`, `Templates` and `Reorder` as text buttons at the
-  list's foot · **Your rhythm**: the last 18 weeks as a heatmap, each day
+  list's foot · the **streak** (weeks in a row on target, this week as seven
+  discs) · **Your rhythm**: the last 18 weeks as a heatmap, each day
   shaded by sets done · **History**: the three newest sessions and `All sessions`,
   which opens the History page (sessions by training week) · the closing
   quote. The plan list's order is the rotation; Reorder plans (drag) changes
   it. No muscle map or greeting.
-- **Progress** (tab): the **streak** (this week, whatever the period), then
-  **Lifts** — the period's most-trained exercises with their best e1RM and
+- **Progress** (tab): **Lifts** — the period's most-trained exercises with their best e1RM and
   change — then volume, muscles, the stat tiles (on target, training days,
   volume, muscles trained) and calendar. `All exercises` opens the library.
 - **You** (tab): profile card, training settings, Exercises, Plan templates,

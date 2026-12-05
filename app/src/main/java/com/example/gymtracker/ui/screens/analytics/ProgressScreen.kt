@@ -98,9 +98,8 @@ private const val MAX_NEGLECTED = 5
 
 /**
  * Progress (was Analytics). The range selector and period pager are
- * pinned and drive every section. The streak opens it (this week, whatever the period); then
- * Lifts — "am I getting stronger?" is asked per lift (house rule 0) — volume, muscles and
- * consistency. A bar screen: its Scaffold adds no bar height or nav inset (the
+ * pinned and drive every section. Lifts opens it — "am I getting stronger?" is asked per lift
+ * (house rule 0) — then volume, muscles and consistency. A bar screen: its Scaffold adds no bar height or nav inset (the
  * NavHost consumed them) and there is no FAB.
  */
 @Composable
@@ -153,7 +152,6 @@ fun ProgressScreen(
                     .padding(top = Spacing.m, bottom = bottomBarClearance()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.section),
             ) {
-                StreakTile(week = s.streak, modifier = Modifier.staggerIn(0))
                 LiftsSection(s, unit, onOpenExercise, onOpenExercises, Modifier.staggerIn(0))
                 VolumeSection(s, unit, onMetric = vm::setMetric, modifier = Modifier.staggerIn(1))
                 MusclesSection(
@@ -193,7 +191,7 @@ private fun ProgressTiles(s: ProgressState, unit: WeightUnit, modifier: Modifier
                 unit = if (c.onTarget.of == 0) "" else "of ${c.onTarget.of} wk",
                 fraction = if (c.onTarget.of == 0) null else c.onTarget.met.toFloat() / c.onTarget.of,
             )
-            // Training days in the period; the best run is on the streak tile above.
+            // Training days in the period; the best run is on Train's streak tile.
             StatTile(
                 Rich.Sessions, Lucide.CalendarCheck, "Training days",
                 "${c.trainingDays}",

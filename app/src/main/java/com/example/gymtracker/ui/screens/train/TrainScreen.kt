@@ -30,8 +30,8 @@ import com.example.gymtracker.ui.theme.Spacing
  *
  * Top to bottom: `Train` + the person button to You, the workout in progress (only while one runs),
  * Up next with a full-width Start (only while nothing runs — Resume is the action then), the week
- * hero, the plans with a Start each and New plan / Templates / Reorder at their foot, the rhythm
- * heatmap, History (the newest sessions and All sessions), and the closing quote. Quick log is the lightning button
+ * hero, the plans with a Start each and New plan / Templates / Reorder at their foot, the streak,
+ * the rhythm heatmap, History (the newest sessions and All sessions), and the closing quote. Quick log is the lightning button
  * beside the tab bar.
  *
  * Loading: nothing but the header until the first emission, so empty states never flash.
@@ -115,6 +115,9 @@ fun TrainScreen(
                     onReorder = onReorderPlans,
                     modifier = Modifier.staggerIn(2),
                 )
+            }
+            item("streak") {
+                StreakTile(week = s.week, modifier = Modifier.staggerIn(3))
             }
             recent?.let { r ->
                 item("rhythm") {
